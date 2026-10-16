@@ -48,3 +48,11 @@ export function createAnalysisFailureUiState(
     searchMatchCount: '',
   };
 }
+
+export function formatSymbolTitle(
+  name: string,
+  sourcePath: string,
+  sourceLine: number
+): string {
+  return sourcePath === '' ? name : `${name}\n${sourcePath}:${sourceLine}`;
+}

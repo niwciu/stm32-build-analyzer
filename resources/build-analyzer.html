@@ -198,9 +198,9 @@
     }
 
     table.modern {
-      width: auto;
+      width: 100%;
       max-width: 100%;
-      display: inline-table;
+      table-layout: fixed;
       border-collapse: collapse;
       background: var(--vscode-editor-background);
     }
@@ -214,9 +214,38 @@
 
     table.modern th,
     table.modern td {
+      box-sizing: border-box;
       border: 1px solid var(--vscode-editorWidget-border);
       padding: 6px 16px;
       font-size: 14px;
+    }
+
+    table.modern th:nth-child(1),
+    table.modern td:nth-child(1),
+    table.gray th:nth-child(1),
+    table.gray td:nth-child(1) {
+      width: clamp(72px, 14vw, 132px);
+    }
+
+    table.modern th:nth-child(2),
+    table.modern td:nth-child(2),
+    table.gray th:nth-child(2),
+    table.gray td:nth-child(2) {
+      width: 64px;
+    }
+
+    table.modern th:nth-child(4),
+    table.modern td:nth-child(4),
+    table.gray th:nth-child(4),
+    table.gray td:nth-child(4) {
+      width: 120px;
+    }
+
+    table.modern th:nth-child(n+5),
+    table.modern td:nth-child(n+5),
+    table.gray th:nth-child(n+5),
+    table.gray td:nth-child(n+5) {
+      width: 82px;
     }
 
     table.modern th {
@@ -230,7 +259,8 @@
 
     table.modern .bar {
       background-color: var(--vscode-editorWidget-border);
-      width: 100px;
+      width: calc(100% - 24px);
+      max-width: 100px;
       height: 1.4em;
       display: inline-block;
     }
@@ -325,15 +355,16 @@
     }
 
     body.classic-view table.gray {
-      width: auto;
+      width: 100%;
       max-width: 100%;
-      display: inline-table;
+      table-layout: fixed;
       text-align: left;
       border-collapse: collapse;
     }
 
     table.gray td,
     table.gray th {
+      box-sizing: border-box;
       border: 1px solid var(--highlight-color);
       padding: 3px 2px;
     }
@@ -377,7 +408,8 @@
 
     table.gray .bar {
       background-color: var(--vscode-editorWidget-border);
-      width: 100px;
+      width: calc(100% - 24px);
+      max-width: 100px;
       height: 100%;
       display: inline-block;
     }
@@ -444,6 +476,29 @@
     table.gray tr.row-selected td {
       background: var(--vscode-list-activeSelectionBackground);
       color: var(--vscode-list-activeSelectionForeground);
+    }
+
+    table.modern .symbol-name-cell,
+    table.gray .symbol-name-cell {
+      overflow: hidden;
+    }
+
+    .symbol-name-content {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+    }
+
+    .symbol-name-content img {
+      flex: 0 0 auto;
+    }
+
+    .symbol-name-text {
+      display: block;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .tooltip-bubble {

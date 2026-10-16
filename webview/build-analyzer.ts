@@ -9,6 +9,7 @@ import { createTextMatcher } from '../src/utils/textSearch';
 import {
     createAnalysisFailureUiState,
     createSingleViewRenderPlan,
+    formatSymbolTitle,
     getStoredSortDirective,
 } from '../src/utils/viewRendering';
 
@@ -277,7 +278,15 @@ function fillTableRegions(regions: Region[], tableBody: HTMLTableSectionElement,
 
                 const pointTd1 = document.createElement('td');
                 const pointTd2 = document.createElement('td');
-                pointTd2.setAttribute('title', `${symbol.path}:${symbol.row}`);
+                pointTd2.className = 'symbol-name-cell';
+                pointTd2.title = formatSymbolTitle(
+                    symbol.name,
+                    symbol.path,
+                    symbol.row
+                );
+
+                const nameContent = document.createElement('div');
+                nameContent.className = 'symbol-name-content';
 
                 const symbolImg = document.createElement('img');
                 symbolImg.src = icons.icon3Uri;
@@ -286,19 +295,24 @@ function fillTableRegions(regions: Region[], tableBody: HTMLTableSectionElement,
                 symbolImg.style.height = '16px';
                 symbolImg.style.verticalAlign = 'middle';
                 symbolImg.style.marginRight = '5px';
-                pointTd2.appendChild(symbolImg); 
+                nameContent.appendChild(symbolImg);
 
                 if (symbol.path === '') {
-                    pointTd2.appendChild(document.createTextNode(` ${symbol.name} `));
+                    const name = document.createElement('span');
+                    name.className = 'symbol-name-text';
+                    name.textContent = symbol.name;
+                    nameContent.appendChild(name);
                 } else {
                     const link = document.createElement('a');
-                    link.className = 'source-link';
+                    link.className = 'source-link symbol-name-text';
                     link.href = '#';
                     link.dataset.file = symbol.path;
                     link.dataset.line = symbol.row.toString();
-                    link.appendChild(document.createTextNode(` ${symbol.name} `));
-                    pointTd2.appendChild(link);
+                    link.title = pointTd2.title;
+                    link.textContent = symbol.name;
+                    nameContent.appendChild(link);
                 }
+                pointTd2.appendChild(nameContent);
                 pointTd2.style.paddingLeft = '25px';
 
                 const pointTd3 = document.createElement('td');

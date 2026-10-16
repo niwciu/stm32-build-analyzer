@@ -1,4 +1,18 @@
 # Changelog
+## [1.1.10] – 2026-10-16
+
+### Fixed
+- Prevent very long demangled symbol names from expanding the table and pushing
+  Address, Size, Used, and Free columns outside the visible analyzer panel.
+- Truncate overflowing symbol names with an ellipsis in both Classic and Table
+  views while preserving the complete name and source location in a tooltip.
+
+### Changed
+- Use a fixed responsive table layout so numeric columns remain consistently
+  accessible at different panel widths.
+- Add regression coverage for symbol-name truncation and full tooltip content;
+  the extension-host suite now contains 143 tests.
+
 ## [1.1.9] – 2026-09-11
 
 ### Fixed
