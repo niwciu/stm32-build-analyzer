@@ -4,6 +4,7 @@ import * as path from 'path';
 import {
   createAnalysisFailureUiState,
   createSingleViewRenderPlan,
+  fitColumnWidthsToMaximum,
   formatSymbolTitle,
   getStoredSortDirective,
 } from '../utils/viewRendering';
@@ -72,7 +73,7 @@ suite('single-view rendering', () => {
     );
   });
 
-  test('keeps both tables fixed and truncates overflowing symbol names', () => {
+  test('caps tables at 90 percent and truncates overflowing symbol names', () => {
     const template = fs.readFileSync(
       path.resolve(__dirname, '../../resources/build-analyzer.html'),
       'utf8'
@@ -80,15 +81,27 @@ suite('single-view rendering', () => {
 
     assert.match(
       template,
-      /table\.modern\s*\{[^}]*table-layout:\s*fixed;/s
-    );
-    assert.match(
-      template,
-      /body\.classic-view table\.gray\s*\{[^}]*table-layout:\s*fixed;/s
+      /\.resizable-table\s*\{[^}]*max-width:\s*90%;[^}]*table-layout:\s*fixed;/s
     );
     assert.match(
       template,
       /\.symbol-name-text\s*\{[^}]*overflow:\s*hidden;[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap;/s
     );
+  });
+
+  test('shrinks the name column first when the table exceeds its limit', () => {
+    assert.deepStrictEqual(
+      fitColumnWidthsToMaximum([100, 50, 300, 100], 400, 2),
+      [100, 50, 150, 100]
+    );
+  });
+
+  test('scales every column only when the minimum name width cannot fit', () => {
+    const fitted = fitColumnWidthsToMaximum([100, 100, 120, 100], 280, 2);
+    const total = fitted.reduce((sum, width) => sum + width, 0);
+
+    assert.ok(Math.abs(total - 280) < 0.001);
+    assert.ok(fitted[0] < 100);
+    assert.ok(fitted[2] < 96);
   });
 });

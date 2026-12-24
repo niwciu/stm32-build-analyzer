@@ -11,10 +11,13 @@ push Address, Size, Used, and Free columns outside the visible panel.
   ellipsis when necessary.
 - The complete symbol name and source location remain available by hovering
   over the truncated entry.
-- Numeric columns keep stable widths in both Classic and Table views.
+- The table starts with the natural 1.1.9 arrangement and may grow with the Name
+  column until the complete table reaches 90% of the available view.
+- Every column can be resized in both Classic and Table views. Widths are saved
+  per build configuration and view, and **Restore Default Layout** removes the
+  customization for the current view.
 - Search, sorting, source links, and copying continue to use the complete symbol
   name rather than the shortened visual representation.
 
-Regression coverage verifies the responsive fixed table layout, ellipsis
-behavior, and complete tooltip content. The extension-host suite contains 143
-tests.
+Regression coverage verifies the responsive table limit, ellipsis behavior,
+and complete tooltip content. The extension-host suite contains 145 tests.

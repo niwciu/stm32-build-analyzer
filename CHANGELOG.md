@@ -8,10 +8,13 @@
   views while preserving the complete name and source location in a tooltip.
 
 ### Changed
-- Use a fixed responsive table layout so numeric columns remain consistently
-  accessible at different panel widths.
+- Start with the natural 1.1.9 column arrangement, expand the Name column when
+  content requires it, and cap the complete table at 90% of the available view.
+- Allow every column to be resized in Classic and Table views. Custom widths are
+  stored independently for each build configuration and view, with a control to
+  restore the default arrangement.
 - Add regression coverage for symbol-name truncation and full tooltip content;
-  the extension-host suite now contains 143 tests.
+  the extension-host suite now contains 145 tests.
 
 ## [1.1.9] – 2026-09-11
 
