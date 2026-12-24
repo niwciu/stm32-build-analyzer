@@ -21,7 +21,7 @@ declare function acquireVsCodeApi(): {
 };
 
 import { Region, Section } from '../src/models';
-import { groupByFile, FileGroup, MemoryAmounts } from '../src/utils/fileMemory';
+import { buildFileRegionMatrix } from '../src/utils/fileMemory';
 
 interface IconUris {
     icon1Uri: string;
@@ -30,8 +30,7 @@ interface IconUris {
 }
 
 type ViewMode = 'classic' | 'table';
-type GroupMode = 'region' | 'file';
-type LayoutKey = ViewMode | `${ViewMode}-file`;
+type SelectedView = ViewMode | 'files';
 
 interface ViewTableConfig {
     view: ViewMode;
@@ -46,7 +45,7 @@ interface SortState {
     isAscending: boolean;
 }
 
-type ColumnLayouts = Partial<Record<LayoutKey, number[]>>;
+type ColumnLayouts = Partial<Record<ViewMode, number[]>>;
 
 const COLUMN_COUNT = 7;
 const NAME_COLUMN_INDEX = 2;
@@ -72,22 +71,15 @@ const viewConfigs: Record<ViewMode, ViewTableConfig> = {
     }
 };
 
-const sortStates: Record<LayoutKey, SortState> = {
+const sortStates: Record<ViewMode, SortState> = {
     classic: { field: null, isAscending: true },
-    table: { field: null, isAscending: true },
-    'classic-file': { field: null, isAscending: true },
-    'table-file': { field: null, isAscending: true },
+    table: { field: null, isAscending: true }
 };
 
-const savedViewState = vscode.getState() as { view?: unknown; group?: unknown } | undefined;
-let currentView: ViewMode = savedViewState?.view === 'table' ? 'table' : 'classic';
-let grouping: GroupMode = savedViewState?.group === 'file' ? 'file' : 'region';
-function layoutKey(view: ViewMode): LayoutKey {
-    return grouping === 'file' ? `${view}-file` : view;
-}
-function saveViewState(): void {
-    vscode.setState({ view: currentView, group: grouping });
-}
+const savedView = vscode.getState() as { view?: unknown; group?: unknown } | undefined;
+let currentView: ViewMode = savedView?.view === 'table' ? 'table' : 'classic';
+let selectedView: SelectedView = savedView?.view === 'files' || savedView?.group === 'file' ? 'files' : currentView;
+let fileSort: { field: string; ascending: boolean } = { field: 'name', ascending: true };
 let lastRegions: Region[] = [];
 const expandedKeys = new Set<string>();
 let selectedRowKey: string | null = null;
@@ -119,7 +111,7 @@ function sanitizeColumnLayouts(value: unknown): ColumnLayouts {
 
     const stored = value as Record<string, unknown>;
     const layouts: ColumnLayouts = {};
-    (['classic', 'table', 'classic-file', 'table-file'] as const).forEach(view => {
+    (['classic', 'table'] as const).forEach(view => {
         const widths = sanitizeColumnWidths(stored[view]);
         if (widths) {
             layouts[view] = widths;
@@ -181,11 +173,11 @@ function applyColumnWidths(table: HTMLTableElement, widths: readonly number[]): 
 
 function updateResetColumnWidthsButton(): void {
     const button = document.getElementById('resetColumnWidthsButton');
-    button?.classList.toggle('is-hidden', !currentColumnLayouts[layoutKey(currentView)]);
+    button?.classList.toggle('is-hidden', selectedView === 'files' || !currentColumnLayouts[currentView]);
 }
 
 function applyCurrentColumnLayout(view: ViewMode): void {
-    if (view !== currentView) {
+    if (selectedView === 'files' || view !== currentView) {
         return;
     }
     const table = viewConfigs[view].table;
@@ -193,7 +185,7 @@ function applyCurrentColumnLayout(view: ViewMode): void {
         return;
     }
 
-    const storedWidths = currentColumnLayouts[layoutKey(view)];
+    const storedWidths = currentColumnLayouts[view];
     const naturalOrStoredWidths = storedWidths
         ? [...storedWidths]
         : measureNaturalColumnWidths(table);
@@ -223,7 +215,7 @@ function saveColumnLayout(view: ViewMode, widths: number[] | null): void {
     vscode.postMessage({
         command: 'saveColumnLayout',
         configurationKey: currentConfigurationKey,
-        view: layoutKey(view),
+        view,
         widths,
     });
 }
@@ -283,7 +275,7 @@ function attachColumnResizers(view: ViewMode): void {
                 applyColumnWidths(table, nextWidths);
                 const moved = Math.abs(nextWidth - startingWidth) >= 0.5;
                 if (moved || changed) {
-                    currentColumnLayouts[layoutKey(view)] = nextWidths;
+                    currentColumnLayouts[view] = nextWidths;
                     changed = true;
                     updateResetColumnWidthsButton();
                 }
@@ -294,8 +286,8 @@ function attachColumnResizers(view: ViewMode): void {
                 document.removeEventListener('pointerup', onPointerUp);
                 document.removeEventListener('pointercancel', onPointerUp);
                 document.body.classList.remove('is-column-resizing');
-                if (changed && currentColumnLayouts[layoutKey(view)]) {
-                    saveColumnLayout(view, currentColumnLayouts[layoutKey(view)] ?? null);
+                if (changed && currentColumnLayouts[view]) {
+                    saveColumnLayout(view, currentColumnLayouts[view] ?? null);
                 }
             };
 
@@ -562,121 +554,6 @@ function fillTableRegions(regions: Region[], tableBody: HTMLTableSectionElement,
     });
 }
 
-function updateGroupingHeaders(): void {
-    document.body.classList.toggle('file-grouping', grouping === 'file');
-    const labels = grouping === 'file'
-        ? ['File / Section / Symbol', 'Address', 'Flash', 'RAM', 'Other']
-        : ['Name', 'Address', 'Size', 'Used', 'Free'];
-    for (const config of Object.values(viewConfigs)) {
-        const cells = config.head?.querySelectorAll('tr:first-child > th, tr:first-child > td');
-        labels.forEach((label, index) => {
-            const cell = cells?.[index + 2];
-            if (!cell) { return; }
-            const node = Array.from(cell.childNodes).find(node => node.nodeType === Node.TEXT_NODE);
-            if (node) { node.textContent = label + ' '; }
-            else { cell.prepend(document.createTextNode(label + ' ')); }
-            cell.setAttribute('title', label);
-        });
-    }
-    const search = document.getElementById('searchInput') as HTMLInputElement | null;
-    if (search) { search.placeholder = grouping === 'file' ? 'Search files, sections, symbols...' : 'Search symbols...'; }
-}
-
-function updateFileSummary(regions: Region[]): void {
-    const summary = document.getElementById('fileSummary');
-    if (!summary) { return; }
-    summary.classList.toggle('is-hidden', grouping !== 'file' || regions.length === 0);
-    const total = groupByFile(regions).reduce((sum, group) => ({
-        flash: sum.flash + group.flash, ram: sum.ram + group.ram, other: sum.other + group.other
-    }), { flash: 0, ram: 0, other: 0 });
-    summary.textContent = `Total — Flash: ${total.flash} B | RAM: ${total.ram} B | Other: ${total.other} B. `
-        + 'Unattributed includes linker padding or ranges without reliable file ownership. Symbol details are not additive.';
-}
-
-function fillFileRows(groups: FileGroup[], body: HTMLTableSectionElement, icons: IconUris): void {
-    let id = 0;
-    const row = (level: number, key: string, label: string, parent: number | undefined,
-        address: number | undefined, bytes: MemoryAmounts | undefined, source?: string, line = 1,
-        expandable = false, details?: string): number => {
-        const tr = document.createElement('tr');
-        tr.className = `toggleTr level-${level}`;
-        tr.dataset.level = String(level);
-        tr.dataset.id = String(++id);
-        tr.dataset.originalIndex = String(id);
-        tr.dataset.key = key;
-        if (parent !== undefined) { tr.dataset.parent = String(parent); tr.style.display = 'none'; }
-        const toggle = tr.insertCell();
-        if (expandable) {
-            const span = document.createElement('span');
-            span.className = 'toggle';
-            span.textContent = '+';
-            toggle.appendChild(span);
-        }
-        const selection = tr.insertCell();
-        selection.className = 'selection-cell';
-        if (level === 3) {
-            const check = document.createElement('input');
-            check.type = 'checkbox';
-            check.className = 'row-select';
-            check.dataset.key = key;
-            selection.appendChild(check);
-        }
-        const name = tr.insertCell();
-        name.className = 'symbol-name-cell';
-        name.title = details ?? label;
-        name.style.paddingLeft = `${(level - 1) * 15}px`;
-        const content = document.createElement('div');
-        content.className = 'symbol-name-content';
-        const img = document.createElement('img');
-        img.src = level === 1 ? icons.icon1Uri : level === 2 ? icons.icon2Uri : icons.icon3Uri;
-        img.alt = '';
-        img.width = 16;
-        img.height = 16;
-        content.appendChild(img);
-        const text = source ? document.createElement('a') : document.createElement('span');
-        text.className = 'symbol-name-text';
-        text.textContent = label;
-        if (source && text instanceof HTMLAnchorElement) {
-            text.classList.add('source-link');
-            text.href = '#';
-            text.dataset.file = source;
-            text.dataset.line = String(Math.max(1, line));
-        }
-        content.appendChild(text);
-        name.appendChild(content);
-        const addr = tr.insertCell();
-        addr.textContent = address === undefined ? '—' : '0x' + address.toString(16).padStart(8, '0');
-        if (address !== undefined) { tr.dataset.address = String(address); }
-        for (const kind of ['flash', 'ram', 'other'] as const) {
-            const cell = tr.insertCell();
-            cell.className = 'right-align';
-            cell.textContent = bytes ? bytes[kind] + ' B' : '—';
-            if (bytes) { tr.dataset[kind] = String(bytes[kind]); }
-        }
-        body.appendChild(tr);
-        return id;
-    };
-    for (const group of groups) {
-        const key = 'file:' + group.key;
-        const fileId = row(1, key, group.name, undefined, undefined, group, group.source, 1, true);
-        group.parts.forEach((part, index) => {
-            const partKey = key + ':' + index + ':' + part.region + ':' + part.section;
-            const amounts: MemoryAmounts = { flash: 0, ram: 0, other: 0 };
-            amounts[part.kind] = part.size;
-            const sectionId = row(2, partKey, `${part.section} (${part.region})`, fileId,
-                part.startAddress, amounts, undefined, 1, part.symbols.length > 0, part.object ?? 'Unattributed');
-            part.symbols.forEach((symbol, symbolIndex) => {
-                const symbolAmounts: MemoryAmounts = { flash: 0, ram: 0, other: 0 };
-                symbolAmounts[part.kind] = symbol.size;
-                const address = part.startAddress + symbol.startAddress - (part.runtimeStartAddress ?? part.startAddress);
-                row(3, partKey + ':' + symbolIndex, symbol.name, sectionId, address,
-                    symbolAmounts, symbol.path || undefined, symbol.row, false,
-                    `${symbol.name} — ${symbol.size} B (symbol size; not additive)\n${symbol.path}:${symbol.row}`);
-            });
-        });
-    }
-}
-
 function parseSizeToBytes(sizeText: string): number {
     const match = sizeText.match(/([\d.]+)\s*(B|KB|MB|GB|TB)?/i);
     if (!match) {
@@ -715,6 +592,7 @@ function getColumnSelector(view: ViewMode, field: 'name' | 'address' | 'size'): 
 }
 
 function performSearch(query: string, table: HTMLTableElement): void {
+    if (selectedView === 'files') { renderFileMatrix(lastRegions, query); return; }
     const searchMatchCount = document.getElementById('searchMatchCount');
     const allRows = table.querySelectorAll<HTMLTableRowElement>('.toggleTr');
     const caseSensitiveBtn = document.getElementById('caseSensitive');
@@ -761,38 +639,6 @@ function performSearch(query: string, table: HTMLTableElement): void {
         return;
     }
 
-    if (grouping === 'file') {
-        const rows = Array.from(allRows);
-        const byId = new Map(rows.map(row => [row.dataset.id, row]));
-        const visible = new Set<HTMLTableRowElement>();
-        const matched = new Set<HTMLTableRowElement>();
-        for (const row of rows) {
-            const cell = row.querySelector(nameSelector);
-            const match = hasQuery ? matcher((cell?.textContent ?? '') + ' ' + ((cell as HTMLElement | null)?.title ?? ''))
-                : selectedKeys.has(row.dataset.key ?? '');
-            if (!match) { continue; }
-            matched.add(row);
-            if (hasQuery) { cell?.classList.add('search-highlight'); }
-            let parent: HTMLTableRowElement | undefined = row;
-            while (parent) {
-                visible.add(parent);
-                parent = byId.get(parent.dataset.parent);
-            }
-        }
-        // A matched file/section reveals its entire subtree.
-        for (const row of rows) {
-            const parent = byId.get(row.dataset.parent);
-            if (parent && matched.has(parent)) { visible.add(row); matched.add(row); }
-        }
-        for (const row of rows) {
-            row.style.display = visible.has(row) ? '' : 'none';
-            const toggle = row.querySelector('.toggle');
-            if (toggle) { toggle.textContent = visible.has(row) ? '−' : '+'; }
-        }
-        if (searchMatchCount) { searchMatchCount.textContent = matched.size ? `Found: ${matched.size} entries` : 'No matches'; }
-        scheduleColumnLayout(currentViewMode);
-        return;
-    }
     const parentsToShow = new Set<string>();
 
     const matchesSelection = (row: HTMLTableRowElement): boolean => {
@@ -946,23 +792,6 @@ function applySorting(field: string, isAscending: boolean, tableBody: HTMLTableS
         }
     });
 
-    if (grouping === 'file') {
-        const compare = (a: HTMLTableRowElement, b: HTMLTableRowElement): number => {
-            if (field === 'original') { return Number(a.dataset.originalIndex) - Number(b.dataset.originalIndex); }
-            if (field === 'name') {
-                const av = a.querySelector(nameSelector)?.textContent ?? '';
-                const bv = b.querySelector(nameSelector)?.textContent ?? '';
-                return (isAscending ? 1 : -1) * av.localeCompare(bv);
-            }
-            const key = field === 'size' ? 'flash' : field;
-            return (isAscending ? 1 : -1) * (Number(a.dataset[key] ?? 0) - Number(b.dataset[key] ?? 0));
-        };
-        regions.sort((a, b) => compare(a.row, b.row));
-        regions.forEach(region => {
-            region.sections.sort((a, b) => compare(a.row, b.row));
-            region.sections.forEach(section => section.symbols.sort(compare));
-        });
-    } else {
     regions.forEach(region => {
         region.sections.forEach(section => {
             section.symbols.sort((a, b) => {
@@ -995,7 +824,6 @@ function applySorting(field: string, isAscending: boolean, tableBody: HTMLTableS
         });
     });
 
-    }
     tableBody.innerHTML = '';
     let newId = 0;
     regions.forEach(region => {
@@ -1166,11 +994,11 @@ function attachTableHandlers(view: ViewMode): void {
     head.querySelectorAll<HTMLElement>('.sortable-header').forEach((header: HTMLElement) => {
         header.addEventListener('click', () => {
             const field = header.getAttribute('data-sort');
-            if (!field || (grouping === 'region' && (field === 'ram' || field === 'other'))) {
+            if (!field) {
               return;
             }
 
-            const sortState = sortStates[layoutKey(view)];
+            const sortState = sortStates[view];
             if (sortState.field === field) {
                 if (sortState.isAscending) {
                     sortState.isAscending = false;
@@ -1291,15 +1119,22 @@ function attachTableHandlers(view: ViewMode): void {
     });
 }
 
-function setView(nextView: ViewMode): void {
-    currentView = nextView;
-    saveViewState();
-    updateGroupingHeaders();
-    document.body.classList.toggle('classic-view', currentView === 'classic');
-    document.body.classList.toggle('table-view', currentView === 'table');
-    viewConfigs.classic.container?.classList.toggle('is-hidden', currentView !== 'classic');
-    viewConfigs.table.container?.classList.toggle('is-hidden', currentView !== 'table');
+function setView(nextView: SelectedView): void {
+    selectedView = nextView;
+    if (nextView !== 'files') { currentView = nextView; }
+    vscode.setState({ view: selectedView });
+    const filesActive = selectedView === 'files';
+    document.getElementById('filesView')?.classList.toggle('is-hidden', !filesActive);
+    document.getElementById('toggleSelectionButton')?.classList.toggle('is-hidden', filesActive);
+    const input = document.getElementById('searchInput') as HTMLInputElement | null;
+    if (input) { input.placeholder = filesActive ? 'Search files...' : 'Search symbols...'; }
+    updateResetColumnWidthsButton();
+    document.body.classList.toggle('classic-view', selectedView === 'classic');
+    document.body.classList.toggle('table-view', selectedView === 'table');
+    viewConfigs.classic.container?.classList.toggle('is-hidden', selectedView !== 'classic');
+    viewConfigs.table.container?.classList.toggle('is-hidden', selectedView !== 'table');
     renderTables(lastRegions);
+    if (filesActive) { return; }
 
     const searchInput = document.getElementById('searchInput') as HTMLInputElement | null;
     if (searchInput && searchInput.value) {
@@ -1318,8 +1153,17 @@ function setView(nextView: ViewMode): void {
 }
 
 function renderTables(regions: Region[]): void {
+    if (selectedView === 'files') {
+        resetTableRegions(viewConfigs.classic.body);
+        resetTableRegions(viewConfigs.table.body);
+        const query = (document.getElementById('searchInput') as HTMLInputElement | null)?.value ?? '';
+        renderFileMatrix(regions, query);
+        return;
+    }
+    document.getElementById('filesHead')?.replaceChildren();
+    document.getElementById('filesBody')?.replaceChildren();
+    document.getElementById('filesFoot')?.replaceChildren();
     const icons = getIconUris();
-    updateFileSummary(regions);
     const views = Object.keys(viewConfigs) as ViewMode[];
     const plan = createSingleViewRenderPlan(views, currentView);
     plan.clear.forEach(view => resetTableRegions(viewConfigs[view].body));
@@ -1327,18 +1171,129 @@ function renderTables(regions: Region[]): void {
     const config = viewConfigs[plan.render];
     if (config.body) {
         resetTableRegions(config.body);
-        if (grouping === 'file') { fillFileRows(groupByFile(regions), config.body, icons); }
-        else { fillTableRegions(regions, config.body, icons); }
-        const sort = getStoredSortDirective(sortStates[layoutKey(plan.render)]);
+        fillTableRegions(regions, config.body, icons);
+        const sort = getStoredSortDirective(sortStates[plan.render]);
         if (sort) {
             applySorting(sort.field, sort.isAscending, config.body, plan.render);
         }
-        updateSortIndicators(plan.render, sortStates[layoutKey(plan.render)]);
+        updateSortIndicators(plan.render, sortStates[plan.render]);
     }
     syncExpandedState();
     syncRowSelection();
     syncSelectionCheckboxes();
     scheduleColumnLayout(plan.render);
+}
+
+function shortFileName(name: string): string {
+    return name.replace(/\\/g, '/').split('/').pop() ?? name;
+}
+
+function renderFileMatrix(regions: Region[], query: string): void {
+    const head = document.getElementById('filesHead');
+    const body = document.getElementById('filesBody');
+    const foot = document.getElementById('filesFoot');
+    const count = document.getElementById('searchMatchCount');
+    if (!head || !body || !foot) { return; }
+    head.replaceChildren();
+    body.replaceChildren();
+    foot.replaceChildren();
+    if (regions.length === 0) {
+        if (count) { count.textContent = ''; }
+        return;
+    }
+    const matrix = buildFileRegionMatrix(regions);
+    const sortIndex = matrix.columns.findIndex(column => column.key === fileSort.field);
+    if (sortIndex < 0 && fileSort.field !== 'name') { fileSort = { field: 'name', ascending: true }; }
+    const labels = new Map<string, number>();
+    for (const row of matrix.rows) {
+        const label = shortFileName(row.name);
+        labels.set(label, (labels.get(label) ?? 0) + 1);
+    }
+    const displayName = (name: string): string => {
+        const label = shortFileName(name);
+        return (labels.get(label) ?? 0) > 1 ? name : label;
+    };
+    const rows = [...matrix.rows].sort((a, b) => {
+        if (fileSort.field === 'name') {
+            if (a.key === 'unattributed') { return b.key === 'unattributed' ? 0 : 1; }
+            if (b.key === 'unattributed') { return -1; }
+            return displayName(a.name).localeCompare(displayName(b.name)) * (fileSort.ascending ? 1 : -1);
+        }
+        const difference = a.cells[sortIndex].bytes - b.cells[sortIndex].bytes;
+        return difference * (fileSort.ascending ? 1 : -1) || a.name.localeCompare(b.name);
+    });
+    const header = document.createElement('tr');
+    const appendHeader = (label: string, field: string, title: string) => {
+        const cell = document.createElement('th');
+        cell.scope = 'col';
+        cell.title = title;
+        const selected = fileSort.field === field;
+        cell.setAttribute('aria-sort', selected ? (fileSort.ascending ? 'ascending' : 'descending') : 'none');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.fileSort = field;
+        button.textContent = label + (selected ? (fileSort.ascending ? ' ▲' : ' ▼') : ' ↕');
+        button.addEventListener('click', () => {
+            fileSort = { field, ascending: selected ? !fileSort.ascending : field === 'name' };
+            renderFileMatrix(lastRegions, (document.getElementById('searchInput') as HTMLInputElement | null)?.value ?? '');
+        });
+        cell.appendChild(button);
+        header.appendChild(cell);
+    };
+    appendHeader('File', 'name', 'Source file or linked object/archive member');
+    for (const column of matrix.columns) {
+        appendHeader(column.name, column.key, `Origin: 0x${column.startAddress.toString(16)} | Capacity: ${column.size} B`);
+    }
+    head.appendChild(header);
+
+    let matcher: (text: string) => boolean;
+    const search = query.trim();
+    if (count) { count.textContent = ''; }
+    try {
+        matcher = createTextMatcher(search, {
+            caseSensitive: document.getElementById('caseSensitive')?.classList.contains('active') ?? false,
+            wholeWord: document.getElementById('wholeWord')?.classList.contains('active') ?? false,
+            useRegex: document.getElementById('useRegex')?.classList.contains('active') ?? false,
+        });
+    } catch {
+        if (count) { count.textContent = 'Invalid regex'; }
+        matcher = () => false;
+    }
+    let visible = 0;
+    for (const item of rows) {
+        if (search && !matcher(item.name) && !matcher(displayName(item.name)) && !item.objects.some(matcher)) { continue; }
+        visible++;
+        const row = document.createElement('tr');
+        row.dataset.fileKey = item.key;
+        row.classList.toggle('file-unattributed', item.key === 'unattributed');
+        const name = row.insertCell();
+        name.title = [item.name, ...item.objects.filter(object => object !== item.name)].join('\n');
+        if (item.source) {
+            const link = document.createElement('a');
+            link.textContent = displayName(item.name);
+            link.href = '#';
+            link.addEventListener('click', event => {
+                event.preventDefault();
+                const scrollTop = document.getElementById('scroll-container')?.scrollTop ?? 0;
+                vscode.postMessage({ command: 'openFile', filePath: item.source, lineNumber: 1, scrollTop });
+            });
+            name.appendChild(link);
+        } else { name.textContent = displayName(item.name); }
+        for (const contribution of item.cells) {
+            const cell = row.insertCell();
+            cell.textContent = contribution.bytes + ' B';
+            cell.classList.toggle('file-zero', contribution.bytes === 0);
+            cell.title = Object.entries(contribution.sections).map(([name, bytes]) => name + ': ' + bytes + ' B').join('\n');
+        }
+        body.appendChild(row);
+    }
+    const total = document.createElement('tr');
+    total.insertCell().textContent = search ? 'Total (all files)' : 'Total';
+    for (const bytes of matrix.totals) { total.insertCell().textContent = bytes + ' B'; }
+    foot.appendChild(total);
+    if (count && count.textContent !== 'Invalid regex') {
+        count.textContent = search ? (visible ? `Found: ${visible} files` : 'No matches') : '';
+    }
 }
 
 function showAnalysisStatus(message?: string, level: 'error' | 'warning' = 'error'): void {
@@ -1358,18 +1313,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const refreshButton = document.getElementById('refreshButton');
     const refreshPathsButton = document.getElementById('refreshPathsButton');
     const viewSelect = document.getElementById('viewSelect') as HTMLSelectElement | null;
-    const groupSelect = document.getElementById('groupSelect') as HTMLSelectElement | null;
-    if (viewSelect) { viewSelect.value = currentView; }
-    if (groupSelect) { groupSelect.value = grouping; }
-    groupSelect?.addEventListener('change', () => {
-        grouping = groupSelect.value === 'file' ? 'file' : 'region';
-        selectedKeys.clear();
-        selectedRowKey = null;
-        showSelectedOnly = false;
-        const toggle = document.getElementById('toggleSelectionButton');
-        if (toggle) { toggle.textContent = 'Show Selected'; }
-        setView(currentView);
-    });
     const resetColumnWidthsButton = document.getElementById('resetColumnWidthsButton') as HTMLButtonElement | null;
     const toggleSelectionButton = document.getElementById('toggleSelectionButton') as HTMLButtonElement | null;
     const clearSelectionButton = document.getElementById('clearSelectionButton') as HTMLButtonElement | null;
@@ -1384,12 +1327,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     viewSelect?.addEventListener('change', () => {
-        const nextView = (viewSelect.value as ViewMode) || 'classic';
-        setView(nextView);
+        const nextView = viewSelect.value;
+        setView(nextView === 'table' || nextView === 'files' ? nextView : 'classic');
     });
 
     resetColumnWidthsButton?.addEventListener('click', () => {
-        delete currentColumnLayouts[layoutKey(currentView)];
+        delete currentColumnLayouts[currentView];
         saveColumnLayout(currentView, null);
         updateResetColumnWidthsButton();
         scheduleColumnLayout(currentView);
@@ -1460,7 +1403,7 @@ document.addEventListener('DOMContentLoaded', () => {
     searchInput?.addEventListener('input', () => {
         clearTimeout(searchTimeout);
         searchTimeout = setTimeout(() => {
-            if (showSelectedOnly && searchInput.value.trim().length > 0) {
+            if (selectedView !== 'files' && showSelectedOnly && searchInput.value.trim().length > 0) {
                 showSelectedOnly = false;
                 updateSelectionToggleLabel();
             }
@@ -1497,7 +1440,8 @@ document.addEventListener('DOMContentLoaded', () => {
     attachTableHandlers('table');
     attachColumnResizers('classic');
     attachColumnResizers('table');
-    setView(currentView);
+    if (viewSelect) { viewSelect.value = selectedView; }
+    setView(selectedView);
     updateSelectionToggleLabel();
 
     const scrollContainer = document.getElementById('scroll-container');
@@ -1546,7 +1490,7 @@ window.addEventListener('message', (event: MessageEvent) => {
                 toggleSelectionButton.textContent = 'Show Selected';
             }
             const searchInput = document.getElementById('searchInput') as HTMLInputElement | null;
-            if (searchInput && searchInput.value) {
+            if (selectedView !== 'files' && searchInput && searchInput.value) {
                 const table = viewConfigs[currentView].table;
                 if (table) {
                     performSearch(searchInput.value.trim(), table);

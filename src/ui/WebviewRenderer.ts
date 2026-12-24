@@ -4,14 +4,14 @@ import * as path from 'path';
 import { Region } from '../models';
 import { createNonce } from '../utils/nonce';
 
-type ViewMode = 'classic' | 'table' | 'classic-file' | 'table-file';
+type ViewMode = 'classic' | 'table';
 type ColumnLayouts = Record<string, Partial<Record<ViewMode, number[]>>>;
 
 const COLUMN_LAYOUTS_STORAGE_KEY = 'buildAnalyzer.columnLayouts';
 const COLUMN_COUNT = 7;
 
 function isViewMode(value: unknown): value is ViewMode {
-  return value === 'classic' || value === 'table' || value === 'classic-file' || value === 'table-file';
+  return value === 'classic' || value === 'table';
 }
 
 function sanitizeWidths(value: unknown): number[] | undefined {
@@ -42,7 +42,7 @@ function sanitizeColumnLayouts(value: unknown): ColumnLayouts {
       continue;
     }
     const views: Partial<Record<ViewMode, number[]>> = {};
-    for (const view of ['classic', 'table', 'classic-file', 'table-file'] as const) {
+    for (const view of ['classic', 'table'] as const) {
       const widths = sanitizeWidths(
         (storedViews as Record<string, unknown>)[view]
       );

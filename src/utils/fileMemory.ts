@@ -196,3 +196,56 @@ export function groupByFile(regions: readonly Region[]): FileGroup[] {
     }
     return [...files.values()];
 }
+
+export interface FileRegionColumn {
+    key: string;
+    name: string;
+    startAddress: number;
+    size: number;
+    used: number;
+}
+export interface FileRegionCell {
+    bytes: number;
+    sections: Record<string, number>;
+}
+export interface FileRegionRow {
+    key: string;
+    name: string;
+    source?: string;
+    objects: string[];
+    cells: FileRegionCell[];
+}
+export interface FileRegionMatrix {
+    columns: FileRegionColumn[];
+    rows: FileRegionRow[];
+    totals: number[];
+}
+
+// Do not infer the meaning of region names. Each actual MAP memory region
+// remains a separate column, including external/custom and unused regions.
+export function buildFileRegionMatrix(regions: readonly Region[]): FileRegionMatrix {
+    const columns = regions.map((r, index) => ({
+        key: r.name + ':' + r.startAddress + ':' + index,
+        name: r.name, startAddress: r.startAddress, size: r.size, used: r.used,
+    }));
+    const rows = new Map<string, FileRegionRow>();
+    const totals = columns.map(() => 0);
+    regions.forEach((region, index) => {
+        for (const file of groupByFile([region])) {
+            let row = rows.get(file.key);
+            if (!row) {
+                row = { key: file.key, name: file.name, source: file.source, objects: [],
+                    cells: columns.map(() => ({ bytes: 0, sections: Object.create(null) as Record<string, number> })) };
+                rows.set(file.key, row);
+            }
+            const cell = row.cells[index];
+            for (const part of file.parts) {
+                cell.bytes += part.size;
+                cell.sections[part.section] = (cell.sections[part.section] ?? 0) + part.size;
+                if (part.object && !row.objects.includes(part.object)) { row.objects.push(part.object); }
+            }
+            totals[index] += cell.bytes;
+        }
+    });
+    return { columns, rows: [...rows.values()], totals };
+}

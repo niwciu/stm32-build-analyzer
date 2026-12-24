@@ -18,13 +18,17 @@ try {
                 { object: 'uart.o', source: '/src/uart.c', startAddress: 0x0800000a, size: 20, symbols: [] },
             ] }]
     }, {
-        name: 'RAM', startAddress: 0x20000000, size: 512, used: 8,
+        name: 'RAM1', startAddress: 0x20000000, size: 512, used: 8,
         sections: [{ name: '.bss', startAddress: 0x20000000, loadAddress: 0x20000000, size: 8, symbols: [],
             fileContributions: [
                 { object: 'main.o', source: '/src/main.c', startAddress: 0x20000000, size: 6, symbols: [] },
                 { object: 'uart.o', source: '/src/uart.c', startAddress: 0x20000006, size: 2, symbols: [] }
             ] }]
-    }];
+    }, {
+        name: 'RAM2', startAddress: 0x30000000, size: 256, used: 16,
+        sections: [{name:'.buffer', startAddress:0x30000000, loadAddress:0x30000000, size:16, symbols:[],
+            fileContributions:[{object:'uart.o',source:'/src/uart.c',startAddress:0x30000000,size:16,symbols:[]}]}]
+    }, { name: 'CUSTOM', startAddress:0x90000000, size:1024, used:0, sections:[] }];
     const harness = `
 let savedState;
 window.acquireVsCodeApi = () => ({postMessage() {}, getState() {return savedState;}, setState(s) {savedState = s;}});
@@ -43,37 +47,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         msg({command:'showMapData',data:${JSON.stringify(fixture)},configurationKey:'fixture'});
         check(roots()[0].textContent.includes('FLASH'), 'default Classic grouped by region');
-        check(getComputedStyle(document.getElementById('fileSummary')).display === 'none', 'file summary hidden in region view');
         select('viewSelect','table');
-        check(active().id === 'regionsTableModern' && roots()[0].textContent.includes('FLASH'), 'Table grouped by region');
-        select('groupSelect','file');
-        check(roots().length === 2 && roots()[0].textContent.includes('main.c'), 'Table grouped by file');
-        check(roots()[0].cells[4].textContent === '10 B' && roots()[0].cells[5].textContent === '6 B', 'file totals');
-        check(document.getElementById('fileSummary').textContent.includes('Flash: 30 B | RAM: 8 B'), 'summary totals');
-        active().querySelector('[data-sort="size"]').click();
-        active().querySelector('[data-sort="size"]').click();
-        check(roots()[0].textContent.includes('uart.c'), 'Flash descending sort');
-        active().querySelector('[data-sort="ram"]').click();
-        active().querySelector('[data-sort="ram"]').click();
-        check(roots()[0].textContent.includes('main.c'), 'RAM descending sort');
-        roots()[0].querySelector('.toggle').click();
-        check(Array.from(active().querySelectorAll('tr[data-level="2"]')).some(r=>r.style.display !== 'none'), 'expand file sections');
+        check(active().id === 'regionsTableModern' && roots()[0].textContent.includes('FLASH'), 'unchanged Table');
+        select('viewSelect','files');
+        check(active().id === 'filesTable', 'separate Files View');
+        const rows = () => Array.from(active().querySelectorAll('tbody tr'));
+        const headers = () => Array.from(active().querySelectorAll('thead th')).map(x=>x.textContent.trim().split(' ')[0]);
+        check(headers().join(',') === 'File,FLASH,RAM1,RAM2,CUSTOM', 'dynamic actual region columns');
+        check(rows().length === 2 && rows()[0].cells[0].textContent === 'main.c', 'one row per file');
+        check(Array.from(rows()[0].cells).slice(1).map(c=>c.textContent).join(',') === '10 B,6 B,0 B,0 B', 'file region totals');
+        check(Array.from(active().querySelector('tfoot tr').cells).map(c=>c.textContent).join(',') === 'Total,30 B,8 B,16 B,0 B', 'whole-build total');
+        check(rows()[0].cells[1].title.includes('.text: 10 B'), 'hover section details');
+        active().querySelector('thead th:nth-child(2) button').click();
+        check(rows()[0].cells[0].textContent === 'uart.c', 'Flash descending sort');
+        active().querySelector('thead th:nth-child(3) button').click();
+        check(rows()[0].cells[0].textContent === 'main.c', 'RAM1 descending sort');
+        check(getComputedStyle(document.getElementById('toggleSelectionButton')).display === 'none', 'no symbol selection in Files');
         const search = document.getElementById('searchInput');
         search.value = 'uart.c';
         search.dispatchEvent(new Event('input'));
         await new Promise(resolve => setTimeout(resolve,300));
-        check(roots().filter(r=>r.style.display !== 'none').length === 1, 'file search');
+        check(rows().length === 1 && rows()[0].cells[0].textContent === 'uart.c', 'file search');
+        check(active().querySelector('tfoot tr').cells[0].textContent === 'Total (all files)', 'filter keeps whole build totals');
         search.value='';
         search.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+        check(rows().length === 2 && savedState.view === 'files', 'clear file search and persist view');
         select('viewSelect','classic');
-        check(active().id === 'regionsTable' && roots()[0].textContent.includes('main.c'), 'Classic grouped by file');
-        check(savedState.group === 'file' && savedState.view === 'classic', 'persist independent choices');
-        select('groupSelect','region');
-        check(roots()[0].textContent.includes('FLASH'), 'switch back to region');
-        check(getComputedStyle(document.getElementById('fileSummary')).display === 'none', 'summary hidden after returning to region');
-        select('groupSelect','file');
+        check(active().id === 'regionsTable' && roots()[0].textContent.includes('FLASH'), 'switch back to Classic');
+        check(getComputedStyle(document.getElementById('toggleSelectionButton')).display !== 'none', 'restore region toolbar');
+        select('viewSelect','files');
         msg({command:'showAnalysisError',message:'fixture error'});
-        check(roots().length === 0 && document.getElementById('fileSummary').classList.contains('is-hidden'), 'error clears data');
+        check(rows().length === 0 && active().querySelector('tfoot').children.length === 0, 'error clears matrix');
         document.body.dataset.testResult = 'pass';
     } catch (e) { document.body.dataset.testResult = 'fail'; document.body.dataset.testError = e.message; }
 });
@@ -91,5 +95,5 @@ document.addEventListener('DOMContentLoaded', async () => {
     assert.equal(result.status, 0, result.stderr);
     const body = result.stdout.match(/<body[^>]*>/)?.[0] ?? '';
     assert.match(body, /data-test-result="pass"/, body + '\n' + result.stderr.slice(-1000));
-    console.log('Bundled webview: all four view/group combinations, sort, search, expand, persistence, error clearing passed');
+    console.log('Bundled webview: Classic/Table preserved, Files matrix, dynamic region totals, sort, search, persistence, error clearing passed');
 } finally { fs.rmSync(folder, { recursive: true, force: true }); }

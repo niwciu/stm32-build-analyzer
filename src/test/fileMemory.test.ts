@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { Region } from '../models';
-import { attachFileContributions, groupByFile, parseMapContributions } from '../utils/fileMemory';
+import { attachFileContributions, groupByFile, parseMapContributions, buildFileRegionMatrix } from '../utils/fileMemory';
 
 const MAP = `Discarded input sections
  .text.dead 0x08000000 0x100 dead.o
@@ -103,5 +103,42 @@ suite('File memory grouping', () => {
         const files = groupByFile(fixture());
         assert.strictEqual(files.length, 1);
         assert.deepStrictEqual([files[0].flash, files[0].ram, files[0].other], [40, 20, 4]);
+    });
+});
+
+suite('File region matrix', () => {
+    test('preserves actual region names and exact per-region totals, including unused regions', () => {
+        const regions = fixture();
+        attachFileContributions(regions, MAP);
+        regions[1].name = 'DTCM_RAM';
+        const secondRam: Region = {
+            name: 'RAM_D2', startAddress: 0x30000000, size: 1024, used: 5,
+            sections: [{ name: '.buffer', startAddress: 0x30000000, loadAddress: 0x30000000, size: 5,
+                symbols: [], fileContributions: [{ object: 'build/main.c.o', source: '/src/main.c',
+                    startAddress: 0x30000000, size: 5, symbols: [] }] }]
+        };
+        regions.push(secondRam, { name: 'EXT_MEM', startAddress: 0x60000000, size: 2048, used: 0, sections: [] });
+        const matrix = buildFileRegionMatrix(regions);
+        assert.deepStrictEqual(matrix.columns.map(c => c.name), ['FLASH', 'DTCM_RAM', 'CUSTOM', 'RAM_D2', 'EXT_MEM']);
+        assert.deepStrictEqual(matrix.totals, [40, 20, 4, 5, 0]);
+        const main = matrix.rows.find(r => r.name === '/src/main.c');
+        assert.deepStrictEqual(main?.cells.map(c => c.bytes), [20, 8, 0, 5, 0]);
+        assert.deepStrictEqual(Object.entries(main?.cells[0].sections ?? {}), [['.text', 16], ['.data', 4]]);
+        assert.deepStrictEqual(matrix.rows.find(r => r.key === 'unattributed')?.cells.map(c => c.bytes), [4, 0, 0, 0, 0]);
+    });
+
+    test('keeps duplicate filenames separate and preserves custom regions without classification', () => {
+        const regions: Region[] = [{
+            name: 'FAST_STORAGE', startAddress: 1024, size: 100, used: 12, sections: [{
+                name: '.code', startAddress: 1024, loadAddress: 1024, size: 12, symbols: [],
+                fileContributions: [
+                    { object: 'a/main.o', source: '/a/main.c', startAddress: 1024, size: 5, symbols: [] },
+                    { object: 'b/main.o', source: '/b/main.c', startAddress: 1029, size: 7, symbols: [] },
+                ],
+            }],
+        }];
+        const matrix = buildFileRegionMatrix(regions);
+        assert.deepStrictEqual(matrix.rows.map(r => [r.name, r.cells[0].bytes]), [['/a/main.c', 5], ['/b/main.c', 7]]);
+        assert.deepStrictEqual(matrix.totals, [12]);
     });
 });

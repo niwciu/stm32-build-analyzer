@@ -536,11 +536,24 @@
       opacity: 1;
       transform: translateY(0);
     }
-    #fileSummary.is-hidden { display: none; }
-    body.file-grouping .symbol-name-content img { margin-right: 5px; }
-    body:not(.file-grouping) .file-only-sort .sort-indicator,
-    body:not(.file-grouping) .file-only-sort .sort-button { display: none; }
-    body:not(.file-grouping) .file-only-sort { cursor: default; }
+    #toggleSelectionButton.is-hidden { display: none; }
+    #filesView .file-table-scroll { max-width: 100%; overflow-x: auto; }
+    #filesTable { border-collapse: collapse; width: max-content; min-width: 400px; max-width: none; }
+    #filesTable th, #filesTable td { border: 1px solid var(--vscode-editorWidget-border, #555); padding: 8px 12px; }
+    #filesTable th { background: var(--vscode-editorWidget-background, var(--vscode-editor-background)); }
+    #filesTable th:first-child, #filesTable td:first-child {
+      position: sticky; left: 0; z-index: 1; background: var(--vscode-editor-background);
+      text-align: left; min-width: 180px; max-width: 380px; overflow-wrap: anywhere;
+    }
+    #filesTable th:not(:first-child), #filesTable td:not(:first-child) { text-align: right; white-space: nowrap; min-width: 90px; }
+    #filesTable th button { background: transparent; color: inherit; border: 0; cursor: pointer; font: inherit; font-weight: bold; white-space: nowrap; padding: 0; }
+    #filesTable th button:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+    #filesTable td.file-zero { color: var(--vscode-descriptionForeground); }
+    #filesTable tfoot { font-weight: bold; }
+    #filesTable tfoot td { border-top: 2px solid var(--vscode-editorWidget-border, #555); }
+    .file-matrix-note { color: var(--vscode-descriptionForeground); font-size: 12px; margin: 10px 0; }
+    #filesTable a { color: var(--vscode-textLink-foreground); }
+    #filesTable tr.file-unattributed td:first-child { font-style: italic; }
   </style>
 </head>
 <body>
@@ -550,11 +563,7 @@
     <select id="viewSelect" aria-label="Select view">
       <option value="classic">Classic View</option>
       <option value="table">Table View</option>
-    </select>
-    <label for="groupSelect">Group by:</label>
-    <select id="groupSelect" aria-label="Group by">
-      <option value="region">Memory Region</option>
-      <option value="file">File</option>
+      <option value="files">Files View</option>
     </select>
     <button id="resetColumnWidthsButton" class="is-hidden" type="button" title="Restore the default column widths for this build configuration and view">Restore Default Layout</button>
     <button id="toggleSelectionButton" type="button">Show Selected</button>
@@ -572,7 +581,6 @@
       <span id="buildFolderPath"></span>
     </div>
 
-    <div id="fileSummary" class="current-build-folder is-hidden" role="status"></div>
     <section id="classicView" class="view-pane">
       <table id="regionsTable" class="gray resizable-table">
         <colgroup>
@@ -593,8 +601,8 @@
             <td class="sortable-header" data-sort="size" title="Sort symbols by size">
               Size <button class="sort-button" data-sort-key="size" data-active="false" aria-label="Sort by size">⇅</button>
             </td>
-            <td class="sortable-header file-only-sort" data-sort="ram">Used <button class="sort-button" data-sort-key="ram" aria-label="Sort by RAM">⇅</button></td>
-            <td class="sortable-header file-only-sort" data-sort="other">Free <button class="sort-button" data-sort-key="other" aria-label="Sort by other memory">⇅</button></td>
+            <td>Used</td>
+            <td>Free</td>
           </tr>
         </thead>
         <tbody id="regionsBody"></tbody>
@@ -615,12 +623,22 @@
             <th class="sortable-header" data-sort="name">Name <span id="sort-name" class="sort-indicator">↕</span></th>
             <th class="sortable-header" data-sort="address">Address <span id="sort-address" class="sort-indicator">↕</span></th>
             <th class="sortable-header" data-sort="size">Size <span id="sort-size" class="sort-indicator">↕</span></th>
-            <th class="sortable-header file-only-sort" data-sort="ram">Used <span id="sort-ram" class="sort-indicator">↕</span></th>
-            <th class="sortable-header file-only-sort" data-sort="other">Free <span id="sort-other" class="sort-indicator">↕</span></th>
+            <th>Used</th>
+            <th>Free</th>
           </tr>
         </thead>
         <tbody id="regionsBodyModern"></tbody>
       </table>
+    </section>
+    <section id="filesView" class="view-pane is-hidden">
+      <div class="file-table-scroll">
+        <table id="filesTable" aria-label="Memory usage by file and region">
+          <thead id="filesHead"></thead>
+          <tbody id="filesBody"></tbody>
+          <tfoot id="filesFoot"></tfoot>
+        </table>
+      </div>
+      <p class="file-matrix-note">Each column is an actual memory region from the build. Hover over a cell for section details. Unattributed includes linker padding or bytes without reliable file ownership.</p>
     </section>
   </div>
 
