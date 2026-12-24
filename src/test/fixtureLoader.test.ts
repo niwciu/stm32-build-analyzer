@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { normalizeWatchedFile } from '../utils/watchedFiles';
 import {
   FixtureValidationError,
   loadToolchainFixtures,
@@ -13,8 +14,8 @@ const discoveredFixtures = loadToolchainFixtures();
 suite('toolchain fixture conformance', () => {
   test('fixture root is the source tree, not compiler output', () => {
     assert.strictEqual(
-      TOOLCHAIN_FIXTURE_ROOT,
-      path.resolve(process.cwd(), 'src', 'test', 'fixtures', 'toolchains')
+      normalizeWatchedFile(TOOLCHAIN_FIXTURE_ROOT),
+      normalizeWatchedFile(path.resolve(__dirname, '..', '..', 'src', 'test', 'fixtures', 'toolchains'))
     );
   });
 

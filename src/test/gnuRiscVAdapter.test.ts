@@ -6,7 +6,7 @@ import type { AnalyzedMemoryRegion } from '../analysis/contracts';
 import { createDefaultAnalysisOrchestrator } from '../analysis/AnalysisOrchestrator';
 import { FileArtifactInspector } from '../artifacts/ArtifactInspector';
 import { parseElfMetadata } from '../artifacts/ElfMetadata';
-import type { ToolResolver } from '../process/ToolResolver';
+import { getToolFilename, type ToolResolver } from '../process/ToolResolver';
 import type { ToolRunner, ToolRunResult } from '../process/ToolRunner';
 import {
   GnuRiscVAdapter,
@@ -104,7 +104,7 @@ suite('GnuRiscVAdapter', () => {
     for (const tool of ['objdump', 'nm']) {
       fs.writeFileSync(path.join(
         binDirectory,
-        `riscv32-none-elf-${tool}`
+        getToolFilename(`riscv32-none-elf-${tool}`)
       ), '');
     }
     const commands: string[] = [];
@@ -123,9 +123,9 @@ suite('GnuRiscVAdapter', () => {
     });
 
     assert.strictEqual(validation.status, 'valid');
-    assert.deepStrictEqual(commands.map(command => path.basename(command)), [
-      'riscv32-none-elf-objdump',
-      'riscv32-none-elf-nm',
+    assert.deepStrictEqual(commands, [
+      path.join(binDirectory, getToolFilename('riscv32-none-elf-objdump')),
+      path.join(binDirectory, getToolFilename('riscv32-none-elf-nm')),
     ]);
   });
 

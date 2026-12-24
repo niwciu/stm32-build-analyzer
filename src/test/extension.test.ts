@@ -14,6 +14,7 @@ import {
 import {
   getToolFilename,
 } from '../process/ToolResolver';
+import { normalizeWatchedFile } from '../utils/watchedFiles';
 import type { BuildArtifactSet } from '../artifacts/BuildArtifactSet';
 
 const GNU_ARM_TEST_TOOLS = [
@@ -131,7 +132,7 @@ suite('Extension', () => {
       assert.deepStrictEqual(analyzedArtifacts?.linkerScriptPaths, [linkerScriptPath]);
       assert.deepStrictEqual(
         [...(provider as any).watcher.selectedPaths].sort(),
-        [mapPath, elfPath, linkerScriptPath].sort()
+        [mapPath, elfPath, linkerScriptPath].map(file => normalizeWatchedFile(file)).sort()
       );
     } finally {
       provider.dispose();

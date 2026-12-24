@@ -6,7 +6,7 @@ import type { AnalyzedMemoryRegion } from '../analysis/contracts';
 import { createDefaultAnalysisOrchestrator } from '../analysis/AnalysisOrchestrator';
 import { FileArtifactInspector } from '../artifacts/ArtifactInspector';
 import { parseElfMetadata } from '../artifacts/ElfMetadata';
-import type { ToolResolver } from '../process/ToolResolver';
+import { getToolFilename, type ToolResolver } from '../process/ToolResolver';
 import type { ToolRunner, ToolRunResult } from '../process/ToolRunner';
 import {
   GNU_XTENSA_TOOL_PREFIXES,
@@ -116,7 +116,7 @@ suite('GnuXtensaAdapter', () => {
     for (const tool of ['objdump', 'nm']) {
       fs.writeFileSync(path.join(
         binDirectory,
-        `xtensa-esp32s3-elf-${tool}`
+        getToolFilename(`xtensa-esp32s3-elf-${tool}`)
       ), '');
     }
     const commands: string[] = [];
@@ -132,9 +132,9 @@ suite('GnuXtensaAdapter', () => {
     );
 
     assert.strictEqual(validation.status, 'valid');
-    assert.deepStrictEqual(commands.map(command => path.basename(command)), [
-      'xtensa-esp32s3-elf-objdump',
-      'xtensa-esp32s3-elf-nm',
+    assert.deepStrictEqual(commands, [
+      path.join(binDirectory, getToolFilename('xtensa-esp32s3-elf-objdump')),
+      path.join(binDirectory, getToolFilename('xtensa-esp32s3-elf-nm')),
     ]);
   });
 
