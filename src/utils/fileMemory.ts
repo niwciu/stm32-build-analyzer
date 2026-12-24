@@ -155,7 +155,7 @@ export function attachFileContributions(regions: Region[], map: string): void {
                 }
             }
             return { object: range.object, startAddress: section.startAddress + range.start - output.start,
-                size: range.size, symbols: contained };
+                runtimeStartAddress: range.start, size: range.size, symbols: contained };
         });
     }
     for (const section of sections) {

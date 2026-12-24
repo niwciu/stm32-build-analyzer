@@ -2,6 +2,7 @@ export interface FileContribution {
     object: string | null;
     source?: string;
     startAddress: number;
+    runtimeStartAddress?: number;
     size: number;
     symbols: SymbolEntry[];
 }

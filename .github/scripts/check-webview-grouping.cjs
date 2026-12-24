@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         msg({command:'showMapData',data:${JSON.stringify(fixture)},configurationKey:'fixture'});
         check(roots()[0].textContent.includes('FLASH'), 'default Classic grouped by region');
+        check(getComputedStyle(document.getElementById('fileSummary')).display === 'none', 'file summary hidden in region view');
         select('viewSelect','table');
         check(active().id === 'regionsTableModern' && roots()[0].textContent.includes('FLASH'), 'Table grouped by region');
         select('groupSelect','file');
@@ -69,6 +70,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         check(savedState.group === 'file' && savedState.view === 'classic', 'persist independent choices');
         select('groupSelect','region');
         check(roots()[0].textContent.includes('FLASH'), 'switch back to region');
+        check(getComputedStyle(document.getElementById('fileSummary')).display === 'none', 'summary hidden after returning to region');
         select('groupSelect','file');
         msg({command:'showAnalysisError',message:'fixture error'});
         check(roots().length === 0 && document.getElementById('fileSummary').classList.contains('is-hidden'), 'error clears data');

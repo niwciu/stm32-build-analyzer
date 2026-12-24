@@ -665,10 +665,14 @@ function fillFileRows(groups: FileGroup[], body: HTMLTableSectionElement, icons:
             amounts[part.kind] = part.size;
             const sectionId = row(2, partKey, `${part.section} (${part.region})`, fileId,
                 part.startAddress, amounts, undefined, 1, part.symbols.length > 0, part.object ?? 'Unattributed');
-            part.symbols.forEach((symbol, symbolIndex) => row(3, partKey + ':' + symbolIndex,
-                symbol.name, sectionId, symbol.startAddress,
-                undefined, symbol.path || undefined, symbol.row, false,
-                `${symbol.name} — ${symbol.size} B (symbol size; not additive)\n${symbol.path}:${symbol.row}`));
+            part.symbols.forEach((symbol, symbolIndex) => {
+                const symbolAmounts: MemoryAmounts = { flash: 0, ram: 0, other: 0 };
+                symbolAmounts[part.kind] = symbol.size;
+                const address = part.startAddress + symbol.startAddress - (part.runtimeStartAddress ?? part.startAddress);
+                row(3, partKey + ':' + symbolIndex, symbol.name, sectionId, address,
+                    symbolAmounts, symbol.path || undefined, symbol.row, false,
+                    `${symbol.name} — ${symbol.size} B (symbol size; not additive)\n${symbol.path}:${symbol.row}`);
+            });
         });
     }
 }
