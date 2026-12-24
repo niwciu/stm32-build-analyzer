@@ -14,7 +14,7 @@ try {
         sections: [{ name: '.text', startAddress: 0x08000000, loadAddress: 0x08000000, size: 30, symbols: [],
             fileContributions: [
                 { object: 'main.o', source: '/src/main.c', startAddress: 0x08000000, size: 10,
-                    symbols: [{name:'main',startAddress:0x08000000,size:10,path:'/src/main.c',row:1}] },
+                    symbols: [{name:'entry_function',startAddress:0x08000000,size:10,path:'/src/main.c',row:1}] },
                 { object: 'uart.o', source: '/src/uart.c', startAddress: 0x0800000a, size: 20, symbols: [] },
             ] }]
     }, {
@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         check(active().querySelectorAll('tr[data-parent-file]').length === 0, 'collapsed by default');
         rows()[0].querySelector('.file-expand').click();
         const details = () => Array.from(active().querySelectorAll('tr[data-parent-file]'));
-        check(details().some(r=>r.cells[0].textContent === 'main' && r.cells[1].textContent === '10 B'), 'expand symbol and exact region bytes');
+        check(details().some(r=>r.cells[0].textContent === 'entry_function' && r.cells[1].textContent === '10 B'), 'expand symbol and exact region bytes');
         check(details().some(r=>r.cells[0].textContent.includes('Other bytes') && r.cells[2].textContent === '6 B'), 'unattributed symbol remainder');
         rows()[0].querySelector('.file-expand').click();
         check(details().length === 0, 'collapse file');
@@ -69,8 +69,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         check(rows()[0].cells[0].textContent.includes('uart.c'), 'Flash descending sort');
         active().querySelector('thead th:nth-child(3) button').click();
         check(rows()[0].cells[0].textContent.includes('main.c'), 'RAM1 descending sort');
-        check(getComputedStyle(document.getElementById('toggleSelectionButton')).display === 'none', 'no symbol selection in Files');
+        check(getComputedStyle(document.getElementById('toggleSelectionButton')).display !== 'none', 'Show Selected available in Files');
+        rows()[0].querySelector('.file-select').click();
+        check(Array.from(active().querySelector('tfoot .file-selected-total').cells).map(c=>c.textContent).join(',') === 'Selected total (1),10 B,6 B,0 B,0 B', 'selected per-region subtotal');
+        document.getElementById('toggleSelectionButton').click();
+        check(rows().length === 1 && rows()[0].cells[0].textContent.includes('main.c'), 'Show Selected filters files');
+        check(active().querySelector('tfoot tr:last-child').cells[0].textContent === 'Total (all files)', 'whole build total remains');
+        document.getElementById('toggleSelectionButton').click();
+        check(rows().length === 2, 'Show All restores all files');
+        active().querySelector('.file-clear-selection').click();
+        check(!active().querySelector('tfoot .file-selected-total'), 'clear selection removes subtotal');
         const search = document.getElementById('searchInput');
+        search.value = 'entry_function';
+        search.dispatchEvent(new Event('input'));
+        await new Promise(resolve => setTimeout(resolve,300));
+        check(rows().length === 1 && details().some(r=>r.cells[0].textContent === 'entry_function'), 'symbol-only search shows ancestor and matching detail');
         search.value = 'uart.c';
         search.dispatchEvent(new Event('input'));
         await new Promise(resolve => setTimeout(resolve,300));
@@ -106,5 +119,5 @@ document.addEventListener('DOMContentLoaded', async () => {
     assert.equal(result.status, 0, result.stderr);
     const body = result.stdout.match(/<body[^>]*>/)?.[0] ?? '';
     assert.match(body, /data-test-result="pass"/, body + '\n' + result.stderr.slice(-1000));
-    console.log('Bundled webview: Classic/Table preserved, Files matrix, dynamic region totals, expandable symbols, sort, search, persistence, error clearing passed');
+    console.log('Bundled webview: Classic/Table preserved, Files matrix, dynamic region totals, expandable symbols, selected subtotal/filter, sort, search, persistence, error clearing passed');
 } finally { fs.rmSync(folder, { recursive: true, force: true }); }

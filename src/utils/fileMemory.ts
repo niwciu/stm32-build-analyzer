@@ -329,3 +329,12 @@ export function buildFileRegionMatrix(regions: readonly Region[]): FileRegionMat
     });
     return { columns, rows: [...rows.values()], totals };
 }
+
+export function selectedFileTotals(matrix: FileRegionMatrix, selected: ReadonlySet<string>): number[] {
+    const totals = matrix.columns.map(() => 0);
+    for (const row of matrix.rows) {
+        if (!selected.has(row.key)) { continue; }
+        row.cells.forEach((cell, index) => { totals[index] += cell.bytes; });
+    }
+    return totals;
+}

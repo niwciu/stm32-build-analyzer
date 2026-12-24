@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { Region } from '../models';
-import { attachFileContributions, groupByFile, parseMapContributions, buildFileRegionMatrix } from '../utils/fileMemory';
+import { attachFileContributions, groupByFile, parseMapContributions, buildFileRegionMatrix, selectedFileTotals } from '../utils/fileMemory';
 
 const MAP = `Discarded input sections
  .text.dead 0x08000000 0x100 dead.o
@@ -190,5 +190,18 @@ suite('Expandable file symbol details', () => {
             assert.deepStrictEqual(row.cells.map(cell => cell.bytes),
                 matrix.columns.map((_, i) => row.details.reduce((sum, d) => sum + d.bytes[i], 0)));
         }
+    });
+});
+
+suite('Selected file totals', () => {
+    test('sums only selected root files across every actual memory region, no child double counting', () => {
+        const regions = fixture();
+        attachFileContributions(regions, MAP);
+        const matrix = buildFileRegionMatrix(regions);
+        assert.deepStrictEqual(selectedFileTotals(matrix, new Set(['source:/src/main.c'])), [20, 8, 0]);
+        assert.deepStrictEqual(selectedFileTotals(matrix, new Set(['source:/src/main.c', 'source:/src/uart.c'])), [36, 20, 0]);
+        assert.deepStrictEqual(selectedFileTotals(matrix, new Set(['unattributed'])), [4, 0, 0]);
+        assert.deepStrictEqual(selectedFileTotals(matrix, new Set(['missing'])), [0, 0, 0]);
+        assert.deepStrictEqual(matrix.totals, [40, 20, 4]);
     });
 });

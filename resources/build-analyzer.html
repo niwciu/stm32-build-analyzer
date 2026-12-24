@@ -536,7 +536,6 @@
       opacity: 1;
       transform: translateY(0);
     }
-    #toggleSelectionButton.is-hidden { display: none; }
     #filesView .file-table-scroll { max-width: 100%; overflow-x: auto; }
     #filesTable { border-collapse: collapse; width: max-content; min-width: 400px; max-width: none; }
     #filesTable th, #filesTable td { border: 1px solid var(--vscode-editorWidget-border, #555); padding: 8px 12px; }
@@ -560,7 +559,13 @@
     }
     #filesTable .file-expand:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
     #filesTable tr[data-file-key] td { font-weight: 600; }
-    #filesTable .file-detail td:first-child { padding-left: 52px; font-size: 0.94em; }
+    #filesTable .file-select { margin: 0 8px 0 0; vertical-align: middle; }
+    #filesTable th .file-clear-selection { margin-left: 12px; font-size: 12px; }
+    #filesTable th .file-clear-selection:disabled { opacity: 0.35; cursor: default; }
+    #filesTable .file-selected td { background: var(--vscode-editor-findMatchHighlightBackground, transparent); }
+    #filesTable .file-selected-total td { color: var(--vscode-textLink-foreground); }
+    #filesTable .file-selected-total td:first-child { color: var(--vscode-textLink-foreground); }
+    #filesTable .file-detail td:first-child { padding-left: 72px; font-size: 0.94em; }
     #filesTable .file-remainder td:first-child { font-style: italic; color: var(--vscode-descriptionForeground); }
     #filesTable .file-detail td { padding-top: 5px; padding-bottom: 5px; }
   </style>
