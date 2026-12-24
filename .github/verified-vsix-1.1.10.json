@@ -1,0 +1,17 @@
+{
+  "[Content_Types].xml": "8043ef639d33f41bf759f91aa5578f6735ba3582ceca22f84c71109829db35fc",
+  "extension.vsixmanifest": "633f5a97a9bf904df913fdcfc288f6631c875eeb6d03b2953e3e7da6c46b799b",
+  "extension/LICENSE.txt": "21ac1d1cab9ea79cd0a39168b12d5c038e051ad1230b9d355120617482b9e8ca",
+  "extension/dist/build-analyzer.bundle.js": "40d2705463fabeea4b941bbeda584cc5b32256ab2ab8c263c096390652e488f8",
+  "extension/dist/extension.js": "6c18d621025eb700b0fe30a2102dfe60d99ce4e850057165e005f8f5901f646e",
+  "extension/images/2.JPG": "03c49f761a5559419d35fa260b3bf9dbe3f8e298a1cfba465eec7e2d9c0d26d9",
+  "extension/images/icon.png": "84ce903f47b8c409f5071192b43b0215e7b5a1a47f83f82a10dd4af2ee3eecff",
+  "extension/images/icon2.png": "5a0d180b3c9df9e172286399486748a334848d5c36158369e976a075ed436133",
+  "extension/package.json": "5b00322f48e1bef8ecc6bce73d2fedbc9085031e2c869c8c3a409178df9add2f",
+  "extension/readme.md": "a850929cf905bc312f0bf22d6fa07da784e9f38078380bcf9f039f9b8fe506cd",
+  "extension/resources/1.png": "19217a4571d83ebcbc648cba216b08a7e05f7421dc0a56d4d54089664145987d",
+  "extension/resources/2.png": "c06545e4835026ea365052bae7009bbbc61018b222a61ecace2c4b697c9f09c0",
+  "extension/resources/3.png": "5050a016983320853abb91e1bab59978367496af9865e27086d7e1a1aed214b2",
+  "extension/resources/build-analyzer.html": "41852071b3d31281c828e6bfdb2783079dd043a2d4ce79ce45ca458d75adf9c3",
+  "extension/resources/icon.png": "7b9cfac337c42b05deffdc1a27414e59aecbf1630109cc0c757cfe1c2580bc3e"
+}

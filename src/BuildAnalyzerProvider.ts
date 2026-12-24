@@ -179,7 +179,13 @@ export class BuildAnalyzerProvider implements vscode.WebviewViewProvider {
 
       const rel = path.relative(root, paths.map);
 
-      this.renderer?.showData(regions, path.dirname(rel), parser.warnings);
+      const configurationKey = `${path.normalize(paths.map)}\0${path.normalize(paths.elf)}`;
+      this.renderer?.showData(
+        regions,
+        path.dirname(rel),
+        configurationKey,
+        parser.warnings
+      );
       this.lastRefreshError = undefined;
 
       if (this.debug) {

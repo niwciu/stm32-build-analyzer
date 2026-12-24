@@ -4,11 +4,70 @@ import * as path from 'path';
 import { Region } from '../models';
 import { createNonce } from '../utils/nonce';
 
+type ViewMode = 'classic' | 'table';
+type ColumnLayouts = Record<string, Partial<Record<ViewMode, number[]>>>;
+
+const COLUMN_LAYOUTS_STORAGE_KEY = 'buildAnalyzer.columnLayouts';
+const COLUMN_COUNT = 7;
+
+function isViewMode(value: unknown): value is ViewMode {
+  return value === 'classic' || value === 'table';
+}
+
+function sanitizeWidths(value: unknown): number[] | undefined {
+  if (
+    !Array.isArray(value)
+    || value.length !== COLUMN_COUNT
+    || value.some(width =>
+      typeof width !== 'number'
+      || !Number.isFinite(width)
+      || width <= 0
+      || width > 10000
+    )
+  ) {
+    return undefined;
+  }
+
+  return [...value];
+}
+
+function sanitizeColumnLayouts(value: unknown): ColumnLayouts {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+
+  const layouts: ColumnLayouts = {};
+  for (const [configurationKey, storedViews] of Object.entries(value)) {
+    if (!storedViews || typeof storedViews !== 'object' || Array.isArray(storedViews)) {
+      continue;
+    }
+    const views: Partial<Record<ViewMode, number[]>> = {};
+    for (const view of ['classic', 'table'] as const) {
+      const widths = sanitizeWidths(
+        (storedViews as Record<string, unknown>)[view]
+      );
+      if (widths) {
+        views[view] = widths;
+      }
+    }
+    if (Object.keys(views).length > 0) {
+      layouts[configurationKey] = views;
+    }
+  }
+  return layouts;
+}
+
 export class WebviewRenderer {
+  private readonly columnLayouts: ColumnLayouts;
+
   constructor(
     private readonly context: vscode.ExtensionContext,
     private readonly view: vscode.WebviewView
-  ) {}
+  ) {
+    this.columnLayouts = sanitizeColumnLayouts(
+      context.workspaceState.get<unknown>(COLUMN_LAYOUTS_STORAGE_KEY)
+    );
+  }
 
   private get debug(): boolean {
     return vscode.workspace
@@ -43,6 +102,13 @@ export class WebviewRenderer {
         case 'openFile':
           this.openFile(msg.filePath, msg.lineNumber, msg.scrollTop);
           break;
+        case 'saveColumnLayout':
+          this.saveColumnLayout(
+            msg.configurationKey,
+            msg.view,
+            msg.widths
+          );
+          break;
       }
     });
   }
@@ -50,6 +116,7 @@ export class WebviewRenderer {
   public showData(
     regions: Region[],
     buildFolder: string,
+    configurationKey: string,
     warnings: readonly string[] = []
   ): void {
     if (this.debug) {
@@ -60,6 +127,8 @@ export class WebviewRenderer {
       command: 'showMapData',
       data: regions,
       currentBuildFolderRelativePath: buildFolder,
+      configurationKey,
+      columnLayouts: this.columnLayouts[configurationKey] ?? {},
       warnings,
     });
   }
@@ -69,6 +138,46 @@ export class WebviewRenderer {
       command: 'showAnalysisError',
       message,
     });
+  }
+
+  private saveColumnLayout(
+    configurationKey: unknown,
+    view: unknown,
+    widths: unknown
+  ): void {
+    if (
+      typeof configurationKey !== 'string'
+      || configurationKey.length === 0
+      || configurationKey.length > 4096
+      || !isViewMode(view)
+    ) {
+      return;
+    }
+
+    const sanitizedWidths = widths === null ? undefined : sanitizeWidths(widths);
+    if (widths !== null && !sanitizedWidths) {
+      return;
+    }
+
+    const layoutsForConfiguration = {
+      ...(this.columnLayouts[configurationKey] ?? {}),
+    };
+    if (sanitizedWidths) {
+      layoutsForConfiguration[view] = sanitizedWidths;
+    } else {
+      delete layoutsForConfiguration[view];
+    }
+
+    if (Object.keys(layoutsForConfiguration).length > 0) {
+      this.columnLayouts[configurationKey] = layoutsForConfiguration;
+    } else {
+      delete this.columnLayouts[configurationKey];
+    }
+
+    void this.context.workspaceState.update(
+      COLUMN_LAYOUTS_STORAGE_KEY,
+      this.columnLayouts
+    );
   }
 
   private async openFile(file: string, line: number, scrollTop?: number) {

@@ -48,3 +48,44 @@ export function createAnalysisFailureUiState(
     searchMatchCount: '',
   };
 }
+
+export function formatSymbolTitle(
+  name: string,
+  sourcePath: string,
+  sourceLine: number
+): string {
+  return sourcePath === '' ? name : `${name}\n${sourcePath}:${sourceLine}`;
+}
+
+export function fitColumnWidthsToMaximum(
+  widths: readonly number[],
+  maximumWidth: number,
+  flexibleColumnIndex: number,
+  minimumFlexibleWidth = 96
+): number[] {
+  const fitted = widths.map(width => Math.max(0, width));
+  const totalWidth = fitted.reduce((total, width) => total + width, 0);
+
+  if (totalWidth <= maximumWidth || totalWidth === 0 || maximumWidth <= 0) {
+    return fitted;
+  }
+
+  const flexibleWidth = fitted[flexibleColumnIndex] ?? 0;
+  const shrinkableFlexibleWidth = Math.max(
+    0,
+    flexibleWidth - minimumFlexibleWidth
+  );
+  const overflow = totalWidth - maximumWidth;
+  fitted[flexibleColumnIndex] = flexibleWidth - Math.min(
+    overflow,
+    shrinkableFlexibleWidth
+  );
+
+  const reducedTotal = fitted.reduce((total, width) => total + width, 0);
+  if (reducedTotal <= maximumWidth) {
+    return fitted;
+  }
+
+  const scale = maximumWidth / reducedTotal;
+  return fitted.map(width => width * scale);
+}
