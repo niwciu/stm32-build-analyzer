@@ -142,3 +142,53 @@ suite('File region matrix', () => {
         assert.deepStrictEqual(matrix.totals, [12]);
     });
 });
+
+suite('Expandable file symbol details', () => {
+    test('aliases count once; runtime and load placement share a detail row; every region reconciles', () => {
+        const regions = fixture();
+        const data = regions[1].sections[0];
+        data.symbols = [{ name: 'count', startAddress: 0x20000000, size: 4, path: '/src/main.c', row: 3 }];
+        attachFileContributions(regions, MAP);
+        const matrix = buildFileRegionMatrix(regions);
+        const main = matrix.rows.find(row => row.name === '/src/main.c');
+        const alias = main?.details.find(detail => detail.name === 'main / main_alias');
+        assert.deepStrictEqual(alias?.bytes, [16, 0, 0]);
+        assert.match(alias?.description ?? '', /Aliases/);
+        const count = main?.details.find(detail => detail.name === 'count');
+        assert.deepStrictEqual(count?.bytes, [4, 4, 0]);
+        assert.equal(count?.source, '/src/main.c');
+        for (const row of matrix.rows) {
+            assert.deepStrictEqual(row.cells.map(cell => cell.bytes),
+                matrix.columns.map((_, i) => row.details.reduce((sum, d) => sum + d.bytes[i], 0)));
+        }
+    });
+
+    test('overlapping symbols combine occupied interval, left-over bytes are shown without guessing', () => {
+        const regions: Region[] = [{ name: 'FLASH', startAddress: 100, size: 64, used: 24, sections: [{
+            name: '.text', startAddress: 100, loadAddress: 100, size: 24, symbols: [],
+            fileContributions: [{ object: 'a.o', startAddress: 100, size: 24, symbols: [
+                { name: 'first', startAddress: 100, size: 12, path: '/a.c', row: 1 },
+                { name: 'second', startAddress: 108, size: 8, path: '/a.c', row: 2 },
+                { name: 'zero', startAddress: 120, size: 0, path: '', row: 0 },
+                { name: 'outside', startAddress: 120, size: 16, path: '', row: 0 },
+            ] }],
+        }] }];
+        const row = buildFileRegionMatrix(regions).rows[0];
+        assert.deepStrictEqual(row.details.map(detail => [detail.name, detail.bytes[0]]),
+            [['first / second', 16], ['Other bytes (.text)', 8]]);
+        assert.match(row.details[0].description, /Overlapping symbols/);
+        assert.equal(row.details[0].source, undefined);
+    });
+
+    test('no symbol information retains a section remainder for every byte', () => {
+        const regions = fixture();
+        regions.forEach(r => r.sections.forEach(s => { s.symbols = []; }));
+        attachFileContributions(regions, MAP);
+        const matrix = buildFileRegionMatrix(regions);
+        for (const row of matrix.rows) {
+            assert.ok(row.details.every(detail => detail.remainder));
+            assert.deepStrictEqual(row.cells.map(cell => cell.bytes),
+                matrix.columns.map((_, i) => row.details.reduce((sum, d) => sum + d.bytes[i], 0)));
+        }
+    });
+});

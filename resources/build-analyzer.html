@@ -554,6 +554,15 @@
     .file-matrix-note { color: var(--vscode-descriptionForeground); font-size: 12px; margin: 10px 0; }
     #filesTable a { color: var(--vscode-textLink-foreground); }
     #filesTable tr.file-unattributed td:first-child { font-style: italic; }
+    #filesTable .file-expand {
+      border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 15px;
+      padding: 0 6px 0 0; min-width: 22px;
+    }
+    #filesTable .file-expand:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+    #filesTable tr[data-file-key] td { font-weight: 600; }
+    #filesTable .file-detail td:first-child { padding-left: 52px; font-size: 0.94em; }
+    #filesTable .file-remainder td:first-child { font-style: italic; color: var(--vscode-descriptionForeground); }
+    #filesTable .file-detail td { padding-top: 5px; padding-bottom: 5px; }
   </style>
 </head>
 <body>
@@ -638,7 +647,7 @@
           <tfoot id="filesFoot"></tfoot>
         </table>
       </div>
-      <p class="file-matrix-note">Each column is an actual memory region from the build. Hover over a cell for section details. Unattributed includes linker padding or bytes without reliable file ownership.</p>
+      <p class="file-matrix-note">Each column is an actual memory region from the build. Expand a file to see its symbols; hover over a cell for section details. Other bytes include padding or bytes without a known symbol. Unattributed has no reliable file ownership.</p>
     </section>
   </div>
 

@@ -34,7 +34,11 @@ SECTIONS {
             const parser = new MapElfParser('', false, (cmd, args, opts) => spawnTool(cmd.replace('arm-none-eabi-', ''), args, opts));
             const regions = await parser.parse(path.join(folder, 'firmware.map'), path.join(folder, 'firmware.elf'));
             const files = groupByFile(regions);
-            assert.deepEqual(buildFileRegionMatrix(regions).totals, regions.map(r => r.used));
+            const matrix = buildFileRegionMatrix(regions);
+            assert.deepEqual(matrix.totals, regions.map(r => r.used));
+            for (const row of matrix.rows) {
+                assert.deepEqual(row.cells.map(c=>c.bytes), matrix.columns.map((_, i) => row.details.reduce((sum,d)=>sum+d.bytes[i],0)));
+            }
             assert.equal(files.reduce((sum, f) => sum + f.flash, 0), regions.find(r => r.name === 'FLASH').used);
             assert.equal(files.reduce((sum, f) => sum + f.ram, 0), regions.filter(r => r.name.startsWith('RAM')).reduce((n,r)=>n+r.used,0));
             assert.ok(files.some(f => f.flash > 0 && f.ram > 0));
@@ -45,6 +49,8 @@ SECTIONS {
                 assert.equal(main.ram, 16);
                 assert.equal(uart.ram, 36);
                 assert.equal(buildFileRegionMatrix(regions).rows.find(f=>f.name.endsWith('uart.c')).cells[2].bytes, 32);
+                const mainRow = matrix.rows.find(row => row.name.endsWith('main.c'));
+                assert.deepEqual(mainRow.details.find(d=>d.name==='initialized_main').bytes.slice(0,3), [4,4,0]);
                 assert.equal(main.parts.filter(p => p.section === '.data').length, 2);
             }
             console.log(`Real GNU MAP/ELF (${lto ? 'LTO' : 'normal'}): verified file and region totals`);
