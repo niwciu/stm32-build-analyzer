@@ -9,6 +9,8 @@ import { createTextMatcher } from '../src/utils/textSearch';
 import {
     createAnalysisFailureUiState,
     createSingleViewRenderPlan,
+    fitColumnWidthsToMaximum,
+    formatSymbolTitle,
     getStoredSortDirective,
 } from '../src/utils/viewRendering';
 
@@ -62,6 +64,13 @@ interface SortState {
     isAscending: boolean;
 }
 
+type ColumnLayouts = Partial<Record<ViewMode, number[]>>;
+
+const COLUMN_COUNT = 7;
+const NAME_COLUMN_INDEX = 2;
+const MAXIMUM_TABLE_WIDTH_RATIO = 0.9;
+const MINIMUM_COLUMN_WIDTHS = [40, 44, 96, 72, 54, 54, 54];
+
 const vscode = acquireVsCodeApi();
 
 const viewConfigs: Record<ViewMode, ViewTableConfig> = {
@@ -92,6 +101,219 @@ const expandedKeys = new Set<string>();
 let selectedRowKey: string | null = null;
 const selectedKeys = new Set<string>();
 let showSelectedOnly = false;
+let currentConfigurationKey = '';
+let currentColumnLayouts: ColumnLayouts = {};
+let columnLayoutFrame: number | undefined;
+
+function sanitizeColumnWidths(value: unknown): number[] | undefined {
+    if (
+        !Array.isArray(value)
+        || value.length !== COLUMN_COUNT
+        || value.some(width =>
+            typeof width !== 'number'
+            || !Number.isFinite(width)
+            || width <= 0
+        )
+    ) {
+        return undefined;
+    }
+    return [...value];
+}
+
+function sanitizeColumnLayouts(value: unknown): ColumnLayouts {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return {};
+    }
+
+    const stored = value as Record<string, unknown>;
+    const layouts: ColumnLayouts = {};
+    (['classic', 'table'] as const).forEach(view => {
+        const widths = sanitizeColumnWidths(stored[view]);
+        if (widths) {
+            layouts[view] = widths;
+        }
+    });
+    return layouts;
+}
+
+function getMaximumTableWidth(view: ViewMode): number {
+    const container = viewConfigs[view].container;
+    const availableWidth = container?.clientWidth
+        ?? document.getElementById('scroll-container')?.clientWidth
+        ?? document.documentElement.clientWidth;
+    return Math.max(1, Math.floor(availableWidth * MAXIMUM_TABLE_WIDTH_RATIO));
+}
+
+function getTableColumns(table: HTMLTableElement): HTMLTableColElement[] {
+    return Array.from(table.querySelectorAll<HTMLTableColElement>('colgroup col'));
+}
+
+function clearAppliedColumnWidths(table: HTMLTableElement): void {
+    getTableColumns(table).forEach(column => column.style.removeProperty('width'));
+    table.style.removeProperty('width');
+}
+
+function measureNaturalColumnWidths(table: HTMLTableElement): number[] {
+    clearAppliedColumnWidths(table);
+    table.classList.add('column-layout-measuring');
+
+    const widths = Array.from({ length: COLUMN_COUNT }, () => 0);
+    table.querySelectorAll<HTMLTableRowElement>('tr').forEach(row => {
+        if (getComputedStyle(row).display === 'none') {
+            return;
+        }
+        Array.from(row.cells).forEach((cell, index) => {
+            if (index < COLUMN_COUNT) {
+                widths[index] = Math.max(
+                    widths[index],
+                    Math.ceil(cell.getBoundingClientRect().width)
+                );
+            }
+        });
+    });
+
+    table.classList.remove('column-layout-measuring');
+    return widths;
+}
+
+function applyColumnWidths(table: HTMLTableElement, widths: readonly number[]): void {
+    const columns = getTableColumns(table);
+    widths.forEach((width, index) => {
+        if (columns[index]) {
+            columns[index].style.width = `${width}px`;
+        }
+    });
+    const totalWidth = widths.reduce((total, width) => total + width, 0);
+    table.style.width = `${totalWidth}px`;
+}
+
+function updateResetColumnWidthsButton(): void {
+    const button = document.getElementById('resetColumnWidthsButton');
+    button?.classList.toggle('is-hidden', !currentColumnLayouts[currentView]);
+}
+
+function applyCurrentColumnLayout(view: ViewMode): void {
+    if (view !== currentView) {
+        return;
+    }
+    const table = viewConfigs[view].table;
+    if (!table) {
+        return;
+    }
+
+    const storedWidths = currentColumnLayouts[view];
+    const naturalOrStoredWidths = storedWidths
+        ? [...storedWidths]
+        : measureNaturalColumnWidths(table);
+    const fittedWidths = fitColumnWidthsToMaximum(
+        naturalOrStoredWidths,
+        getMaximumTableWidth(view),
+        NAME_COLUMN_INDEX
+    );
+    applyColumnWidths(table, fittedWidths);
+    updateResetColumnWidthsButton();
+}
+
+function scheduleColumnLayout(view: ViewMode): void {
+    if (columnLayoutFrame !== undefined) {
+        cancelAnimationFrame(columnLayoutFrame);
+    }
+    columnLayoutFrame = requestAnimationFrame(() => {
+        columnLayoutFrame = undefined;
+        applyCurrentColumnLayout(view);
+    });
+}
+
+function saveColumnLayout(view: ViewMode, widths: number[] | null): void {
+    if (!currentConfigurationKey) {
+        return;
+    }
+    vscode.postMessage({
+        command: 'saveColumnLayout',
+        configurationKey: currentConfigurationKey,
+        view,
+        widths,
+    });
+}
+
+function attachColumnResizers(view: ViewMode): void {
+    const config = viewConfigs[view];
+    const table = config.table;
+    const headers = config.head?.querySelectorAll<HTMLElement>('tr:first-child > th, tr:first-child > td');
+    if (!table || !headers) {
+        return;
+    }
+
+    headers.forEach((header, columnIndex) => {
+        const resizer = document.createElement('span');
+        resizer.className = 'column-resizer';
+        resizer.setAttribute('role', 'separator');
+        resizer.setAttribute('aria-orientation', 'vertical');
+        resizer.setAttribute('aria-label', `Resize column ${columnIndex + 1}`);
+        resizer.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+        });
+        resizer.addEventListener('pointerdown', event => {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const columns = getTableColumns(table);
+            const startingWidths = columns.map(column =>
+                column.getBoundingClientRect().width
+            );
+            if (startingWidths.length !== COLUMN_COUNT) {
+                return;
+            }
+
+            const startingX = event.clientX;
+            const startingWidth = startingWidths[columnIndex];
+            const startingTotal = startingWidths.reduce((total, width) => total + width, 0);
+            let changed = false;
+            document.body.classList.add('is-column-resizing');
+
+            const onPointerMove = (moveEvent: PointerEvent): void => {
+                const maximumColumnWidth = startingWidth
+                    + Math.max(0, getMaximumTableWidth(view) - startingTotal);
+                const minimumColumnWidth = Math.min(
+                    MINIMUM_COLUMN_WIDTHS[columnIndex] ?? 40,
+                    maximumColumnWidth
+                );
+                const nextWidth = Math.max(
+                    minimumColumnWidth,
+                    Math.min(
+                        maximumColumnWidth,
+                        startingWidth + moveEvent.clientX - startingX
+                    )
+                );
+                const nextWidths = [...startingWidths];
+                nextWidths[columnIndex] = nextWidth;
+                applyColumnWidths(table, nextWidths);
+                const moved = Math.abs(nextWidth - startingWidth) >= 0.5;
+                if (moved || changed) {
+                    currentColumnLayouts[view] = nextWidths;
+                    changed = true;
+                    updateResetColumnWidthsButton();
+                }
+            };
+
+            const onPointerUp = (): void => {
+                document.removeEventListener('pointermove', onPointerMove);
+                document.removeEventListener('pointerup', onPointerUp);
+                document.removeEventListener('pointercancel', onPointerUp);
+                document.body.classList.remove('is-column-resizing');
+                if (changed && currentColumnLayouts[view]) {
+                    saveColumnLayout(view, currentColumnLayouts[view] ?? null);
+                }
+            };
+
+            document.addEventListener('pointermove', onPointerMove);
+            document.addEventListener('pointerup', onPointerUp);
+            document.addEventListener('pointercancel', onPointerUp);
+        });
+        header.appendChild(resizer);
+    });
+}
 
 // Get icon URIs from data attributes on body
 function getIconUris(): IconUris {
@@ -277,7 +499,15 @@ function fillTableRegions(regions: Region[], tableBody: HTMLTableSectionElement,
 
                 const pointTd1 = document.createElement('td');
                 const pointTd2 = document.createElement('td');
-                pointTd2.setAttribute('title', `${symbol.path}:${symbol.row}`);
+                pointTd2.className = 'symbol-name-cell';
+                pointTd2.title = formatSymbolTitle(
+                    symbol.name,
+                    symbol.path,
+                    symbol.row
+                );
+
+                const nameContent = document.createElement('div');
+                nameContent.className = 'symbol-name-content';
 
                 const symbolImg = document.createElement('img');
                 symbolImg.src = icons.icon3Uri;
@@ -286,19 +516,24 @@ function fillTableRegions(regions: Region[], tableBody: HTMLTableSectionElement,
                 symbolImg.style.height = '16px';
                 symbolImg.style.verticalAlign = 'middle';
                 symbolImg.style.marginRight = '5px';
-                pointTd2.appendChild(symbolImg); 
+                nameContent.appendChild(symbolImg);
 
                 if (symbol.path === '') {
-                    pointTd2.appendChild(document.createTextNode(` ${symbol.name} `));
+                    const name = document.createElement('span');
+                    name.className = 'symbol-name-text';
+                    name.textContent = symbol.name;
+                    nameContent.appendChild(name);
                 } else {
                     const link = document.createElement('a');
-                    link.className = 'source-link';
+                    link.className = 'source-link symbol-name-text';
                     link.href = '#';
                     link.dataset.file = symbol.path;
                     link.dataset.line = symbol.row.toString();
-                    link.appendChild(document.createTextNode(` ${symbol.name} `));
-                    pointTd2.appendChild(link);
+                    link.title = pointTd2.title;
+                    link.textContent = symbol.name;
+                    nameContent.appendChild(link);
                 }
+                pointTd2.appendChild(nameContent);
                 pointTd2.style.paddingLeft = '25px';
 
                 const pointTd3 = document.createElement('td');
@@ -400,6 +635,7 @@ function performSearch(query: string, table: HTMLTableElement): void {
         if (searchMatchCount) {
             searchMatchCount.textContent = '';
         }
+        scheduleColumnLayout(currentViewMode);
         return;
     }
 
@@ -414,6 +650,7 @@ function performSearch(query: string, table: HTMLTableElement): void {
         if (searchMatchCount) {
           searchMatchCount.textContent = 'Invalid regex';
         }
+        scheduleColumnLayout(currentViewMode);
         return;
     }
 
@@ -505,6 +742,7 @@ function performSearch(query: string, table: HTMLTableElement): void {
             searchMatchCount.textContent = '';
         }
     }
+    scheduleColumnLayout(currentViewMode);
 }
 
 let tooltipTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -891,6 +1129,7 @@ function attachTableHandlers(view: ViewMode): void {
                 }
                 syncExpandedState();
             }
+            scheduleColumnLayout(view);
         }
     });
 }
@@ -938,6 +1177,7 @@ function renderTables(regions: Region[]): void {
     syncExpandedState();
     syncRowSelection();
     syncSelectionCheckboxes();
+    scheduleColumnLayout(plan.render);
 }
 
 function showAnalysisStatus(message?: string, level: 'error' | 'warning' = 'error'): void {
@@ -957,6 +1197,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const refreshButton = document.getElementById('refreshButton');
     const refreshPathsButton = document.getElementById('refreshPathsButton');
     const viewSelect = document.getElementById('viewSelect') as HTMLSelectElement | null;
+    const resetColumnWidthsButton = document.getElementById('resetColumnWidthsButton') as HTMLButtonElement | null;
     const toggleSelectionButton = document.getElementById('toggleSelectionButton') as HTMLButtonElement | null;
     const clearSelectionButton = document.getElementById('clearSelectionButton') as HTMLButtonElement | null;
     const clearSelectionButtonClassic = document.getElementById('clearSelectionButtonClassic') as HTMLButtonElement | null;
@@ -972,6 +1213,13 @@ document.addEventListener('DOMContentLoaded', () => {
     viewSelect?.addEventListener('change', () => {
         const nextView = (viewSelect.value as ViewMode) || 'classic';
         setView(nextView);
+    });
+
+    resetColumnWidthsButton?.addEventListener('click', () => {
+        delete currentColumnLayouts[currentView];
+        saveColumnLayout(currentView, null);
+        updateResetColumnWidthsButton();
+        scheduleColumnLayout(currentView);
     });
 
     const updateSelectionToggleLabel = () => {
@@ -1074,8 +1322,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     attachTableHandlers('classic');
     attachTableHandlers('table');
+    attachColumnResizers('classic');
+    attachColumnResizers('table');
     setView(currentView);
     updateSelectionToggleLabel();
+
+    const scrollContainer = document.getElementById('scroll-container');
+    if (scrollContainer) {
+        new ResizeObserver(() => scheduleColumnLayout(currentView)).observe(scrollContainer);
+    }
 
     document.addEventListener('click', (e: MouseEvent) => {
         const target = e.target as HTMLElement;
@@ -1092,6 +1347,11 @@ window.addEventListener('message', (event: MessageEvent) => {
 
     switch (message.command) {
         case 'showMapData':
+            currentConfigurationKey = typeof message.configurationKey === 'string'
+                ? message.configurationKey
+                : '';
+            currentColumnLayouts = sanitizeColumnLayouts(message.columnLayouts);
+            updateResetColumnWidthsButton();
             lastRegions = message.data || [];
             showAnalysisStatus(
                 Array.isArray(message.warnings) && message.warnings.length > 0

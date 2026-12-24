@@ -197,10 +197,55 @@
       display: none;
     }
 
-    table.modern {
+    .resizable-table {
       width: auto;
-      max-width: 100%;
+      max-width: 90%;
+      table-layout: fixed;
+    }
+
+    .resizable-table.column-layout-measuring {
+      width: auto !important;
+      max-width: none !important;
+      table-layout: auto !important;
       display: inline-table;
+    }
+
+    .resizable-table thead > tr > * {
+      position: relative;
+    }
+
+    .resizable-table:not(.column-layout-measuring) th,
+    .resizable-table:not(.column-layout-measuring) td {
+      overflow: hidden;
+    }
+
+    .column-resizer {
+      position: absolute;
+      top: 0;
+      right: -3px;
+      width: 7px;
+      height: 100%;
+      cursor: col-resize;
+      touch-action: none;
+      user-select: none;
+      z-index: 2;
+    }
+
+    .column-resizer:hover,
+    body.is-column-resizing .column-resizer {
+      border-right: 2px solid var(--vscode-focusBorder);
+    }
+
+    body.is-column-resizing {
+      cursor: col-resize;
+      user-select: none;
+    }
+
+    #resetColumnWidthsButton.is-hidden {
+      display: none;
+    }
+
+    table.modern {
       border-collapse: collapse;
       background: var(--vscode-editor-background);
     }
@@ -214,6 +259,7 @@
 
     table.modern th,
     table.modern td {
+      box-sizing: border-box;
       border: 1px solid var(--vscode-editorWidget-border);
       padding: 6px 16px;
       font-size: 14px;
@@ -230,7 +276,8 @@
 
     table.modern .bar {
       background-color: var(--vscode-editorWidget-border);
-      width: 100px;
+      width: calc(100% - 24px);
+      max-width: 100px;
       height: 1.4em;
       display: inline-block;
     }
@@ -325,15 +372,13 @@
     }
 
     body.classic-view table.gray {
-      width: auto;
-      max-width: 100%;
-      display: inline-table;
       text-align: left;
       border-collapse: collapse;
     }
 
     table.gray td,
     table.gray th {
+      box-sizing: border-box;
       border: 1px solid var(--highlight-color);
       padding: 3px 2px;
     }
@@ -377,7 +422,8 @@
 
     table.gray .bar {
       background-color: var(--vscode-editorWidget-border);
-      width: 100px;
+      width: calc(100% - 24px);
+      max-width: 100px;
       height: 100%;
       display: inline-block;
     }
@@ -446,6 +492,29 @@
       color: var(--vscode-list-activeSelectionForeground);
     }
 
+    table.modern .symbol-name-cell,
+    table.gray .symbol-name-cell {
+      overflow: hidden;
+    }
+
+    .symbol-name-content {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+    }
+
+    .symbol-name-content img {
+      flex: 0 0 auto;
+    }
+
+    .symbol-name-text {
+      display: block;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .tooltip-bubble {
       position: absolute;
       z-index: 10;
@@ -477,6 +546,7 @@
       <option value="classic">Classic View</option>
       <option value="table">Table View</option>
     </select>
+    <button id="resetColumnWidthsButton" class="is-hidden" type="button" title="Restore the default column widths for this build configuration and view">Restore Default Layout</button>
     <button id="toggleSelectionButton" type="button">Show Selected</button>
     <input id="searchInput" type="text" placeholder="Search symbols...">
     <button id="caseSensitive" class="toggle-button" type="button" title="Case sensitive search">Aa</button>
@@ -493,7 +563,10 @@
     </div>
 
     <section id="classicView" class="view-pane">
-      <table id="regionsTable" class="gray">
+      <table id="regionsTable" class="gray resizable-table">
+        <colgroup>
+          <col><col><col><col><col><col><col>
+        </colgroup>
         <thead id="regionsHead">
           <tr>
             <td></td>
@@ -518,7 +591,10 @@
     </section>
 
     <section id="tableView" class="view-pane is-hidden">
-      <table id="regionsTableModern" class="modern">
+      <table id="regionsTableModern" class="modern resizable-table">
+        <colgroup>
+          <col><col><col><col><col><col><col>
+        </colgroup>
         <thead id="regionsHeadModern">
           <tr>
             <th></th>

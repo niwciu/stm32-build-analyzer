@@ -31,6 +31,8 @@ This fork removes that dependency, adds broader file handling, and enhances the 
 - Clickable links from symbols to source files
 - Visual panel with color-coded usage (RAM, Flash)
 - Sorting by symbol name/address/size within each section
+- The Name column grows for long symbols until the table reaches 90% of the view, then truncates with a full hover tooltip
+- Resizable columns with separately saved Classic/Table layouts for each build configuration and one-click default restoration
 - Search filter for regions/sections/symbols with optional case sensitivity
 - ARM toolchain integration (`arm-none-eabi-objdump`, `nm`)
 - Compatible with any build system
@@ -70,11 +72,11 @@ This fork removes that dependency, adds broader file handling, and enhances the 
    ```bash
    npm run vsix
    ```
-4. This will generate a file like: `stm32-build-analyzer-enhanced-1.1.9.vsix`
+4. This will generate a file like: `stm32-build-analyzer-enhanced-1.1.10.vsix`
 
 5. Install the extension in VS Code: 
    ```bash
-   code --install-extension stm32-build-analyzer-enhanced-1.1.9.vsix
+   code --install-extension stm32-build-analyzer-enhanced-1.1.10.vsix
    ```
 
 
