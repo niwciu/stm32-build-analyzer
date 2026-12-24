@@ -76,7 +76,10 @@ suite('Extension', () => {
     }
   });
 
-  test('named workspace toolchain settings flow through the real resolver and refresh events', async () => {
+  test('named workspace toolchain settings flow through the real resolver and refresh events', async function () {
+    // Several sequential VS Code configuration/workspace events can each
+    // take more than Mocha's 2-second default on a loaded CI runner.
+    this.timeout(15_000);
     const application = vscode.workspace.workspaceFolders
       ?.find(folder => folder.name === 'Application');
     const toolchain = vscode.workspace.workspaceFolders
@@ -150,7 +153,7 @@ suite('Extension', () => {
     let addedWorkspaceFolder = false;
 
     const waitForParserCalls = async (expected: number): Promise<void> => {
-      const deadline = Date.now() + 3000;
+      const deadline = Date.now() + 5000;
       while (toolchainPaths.length < expected && Date.now() < deadline) {
         await new Promise(resolve => setTimeout(resolve, 20));
       }

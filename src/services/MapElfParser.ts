@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { Region } from '../models';
+import { attachFileContributions } from '../utils/fileMemory';
 import { getToolFilename } from '../utils/toolchain';
 import { AnalysisCancelledError } from '../utils/errors';
 
@@ -169,7 +170,8 @@ export class MapElfParser {
       console.log(`[STM32 Parser] Parsing elf: ${elfPath}`);
     }
 
-    const regions = this.parseMap(mapPath);
+    const mapContent = this.readMap(mapPath);
+    const regions = this.parseMap(mapPath, mapContent);
 
     if (this.debug) {
       console.log(`[STM32 Parser] Regions parsed: ${regions.length}`);
@@ -199,6 +201,7 @@ export class MapElfParser {
       }
     });
 
+    attachFileContributions(regions, mapContent);
     return regions;
   }
 
@@ -255,7 +258,7 @@ export class MapElfParser {
     }
   }
 
-  private parseMap(mapFile: string): Region[] {
+  private readMap(mapFile: string): string {
     let content: string;
     try {
       content = fs.readFileSync(mapFile, 'utf8');
@@ -270,6 +273,10 @@ export class MapElfParser {
       throw new Error(`STM32 Build Analyzer: MAP file is empty: "${mapFile}".`);
     }
 
+    return content;
+  }
+
+  private parseMap(mapFile: string, content = this.readMap(mapFile)): Region[] {
     const lines = content.split('\n');
     const regs: Region[] = [];
     const regionRx = /^\s*(\S+)\s+(0x[\da-fA-F]+)\s+(0x[\da-fA-F]+)/;

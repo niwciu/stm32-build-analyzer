@@ -26,14 +26,20 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Use Node.js 20
+      - name: Use Node.js 24
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts --no-audit
+
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=low
+
+      - name: Audit all dependencies
+        run: npm audit --audit-level=low
 
       - name: Run extension-host tests on Linux
         if: runner.os == 'Linux'
@@ -43,19 +49,21 @@ jobs:
         if: runner.os == 'Windows'
         run: npm test
 
-      - name: Audit runtime dependencies
+      - name: Smoke test minimum supported VS Code
         if: runner.os == 'Linux'
-        run: npm audit --omit=dev
-
-      - name: "Audit all dependencies (known v1.1.9 baseline, issue #18)"
-        if: runner.os == 'Linux'
-        run: |
-          node --test .github/scripts/check-dev-audit.test.cjs
-          node .github/scripts/check-dev-audit.cjs
+        env:
+          VSCODE_TEST_VERSION: '1.96.0'
+        run: xvfb-run -a node ./out/test/runTest.js
 
       - name: Build production bundles
         if: runner.os == 'Linux'
         run: npm run package
+
+      - name: Verify real GNU file grouping and rendered webview
+        if: runner.os == 'Linux'
+        run: |
+          node .github/scripts/check-file-memory.cjs
+          node .github/scripts/check-webview-grouping.cjs
 
       - name: Package VSIX
         if: runner.os == 'Linux'
@@ -68,7 +76,7 @@ jobs:
           grep -Fx 'extension/package.json' vsix-contents.txt
           grep -Fx 'extension/dist/extension.js' vsix-contents.txt
           grep -Fx 'extension/dist/build-analyzer.bundle.js' vsix-contents.txt
-          if grep -E '(^extension/(src|webview|node_modules)/|\.map$|\.ts$|post-issue-10-)' vsix-contents.txt; then
+          if grep -E '(^extension/(src|webview|node_modules)/|\.map$|\.ts$|post-issue-10-|^extension/\.nvmrc$)' vsix-contents.txt; then
             echo 'Unexpected development file found in VSIX.'
             exit 1
           fi

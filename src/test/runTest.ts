@@ -5,7 +5,8 @@ import { runTests } from '@vscode/test-electron';
 
 async function main(): Promise<void> {
   const extensionDevelopmentPath = path.resolve(__dirname, '..', '..');
-  const extensionTestsPath = path.resolve(__dirname, 'suite');
+  const version = process.env.VSCODE_TEST_VERSION;
+  const extensionTestsPath = path.resolve(__dirname, version ? 'minimumSmoke' : 'suite');
   const fixtureRoot = await fs.promises.mkdtemp(
     path.join(os.tmpdir(), 'stm32-build-analyzer-tests-')
   );
@@ -34,6 +35,7 @@ async function main(): Promise<void> {
     await runTests({
       extensionDevelopmentPath,
       extensionTestsPath,
+      ...(version ? { version } : {}),
       launchArgs: [
         workspaceFile,
         '--disable-extensions',

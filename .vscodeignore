@@ -19,3 +19,5 @@ post-issue-10-*.md
 dist/**
 !dist/extension.js
 !dist/build-analyzer.bundle.js
+
+.nvmrc

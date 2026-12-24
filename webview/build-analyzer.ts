@@ -20,28 +20,8 @@ declare function acquireVsCodeApi(): {
     setState(state: unknown): void;
 };
 
-interface Region {
-    name: string;
-    startAddress: number;
-    size: number;
-    used: number;
-    sections: Section[];
-}
-
-interface Section {
-    name: string;
-    startAddress: number;
-    size: number;
-    symbols: Symbol[];
-}
-
-interface Symbol {
-    name: string;
-    startAddress: number;
-    size: number;
-    path: string;
-    row: number;
-}
+import { Region, Section } from '../src/models';
+import { buildFileRegionMatrix, FileRegionMatrix, selectedFileTotals } from '../src/utils/fileMemory';
 
 interface IconUris {
     icon1Uri: string;
@@ -50,6 +30,7 @@ interface IconUris {
 }
 
 type ViewMode = 'classic' | 'table';
+type SelectedView = ViewMode | 'files';
 
 interface ViewTableConfig {
     view: ViewMode;
@@ -95,7 +76,15 @@ const sortStates: Record<ViewMode, SortState> = {
     table: { field: null, isAscending: true }
 };
 
-let currentView: ViewMode = 'classic';
+const savedView = vscode.getState() as { view?: unknown; group?: unknown } | undefined;
+let currentView: ViewMode = savedView?.view === 'table' ? 'table' : 'classic';
+let selectedView: SelectedView = savedView?.view === 'files' || savedView?.group === 'file' ? 'files' : currentView;
+let fileSort: { field: string; ascending: boolean } = { field: 'name', ascending: true };
+const expandedFiles = new Set<string>();
+const selectedFiles = new Set<string>();
+let showSelectedFilesOnly = false;
+let matrixInput: Region[] | undefined;
+let cachedMatrix: FileRegionMatrix | undefined;
 let lastRegions: Region[] = [];
 const expandedKeys = new Set<string>();
 let selectedRowKey: string | null = null;
@@ -189,11 +178,11 @@ function applyColumnWidths(table: HTMLTableElement, widths: readonly number[]): 
 
 function updateResetColumnWidthsButton(): void {
     const button = document.getElementById('resetColumnWidthsButton');
-    button?.classList.toggle('is-hidden', !currentColumnLayouts[currentView]);
+    button?.classList.toggle('is-hidden', selectedView === 'files' || !currentColumnLayouts[currentView]);
 }
 
 function applyCurrentColumnLayout(view: ViewMode): void {
-    if (view !== currentView) {
+    if (selectedView === 'files' || view !== currentView) {
         return;
     }
     const table = viewConfigs[view].table;
@@ -608,6 +597,7 @@ function getColumnSelector(view: ViewMode, field: 'name' | 'address' | 'size'): 
 }
 
 function performSearch(query: string, table: HTMLTableElement): void {
+    if (selectedView === 'files') { renderFileMatrix(lastRegions, query); return; }
     const searchMatchCount = document.getElementById('searchMatchCount');
     const allRows = table.querySelectorAll<HTMLTableRowElement>('.toggleTr');
     const caseSensitiveBtn = document.getElementById('caseSensitive');
@@ -1134,13 +1124,27 @@ function attachTableHandlers(view: ViewMode): void {
     });
 }
 
-function setView(nextView: ViewMode): void {
-    currentView = nextView;
-    document.body.classList.toggle('classic-view', currentView === 'classic');
-    document.body.classList.toggle('table-view', currentView === 'table');
-    viewConfigs.classic.container?.classList.toggle('is-hidden', currentView !== 'classic');
-    viewConfigs.table.container?.classList.toggle('is-hidden', currentView !== 'table');
+function updateSelectionToggleLabel(): void {
+    const button = document.getElementById('toggleSelectionButton');
+    if (button) { button.textContent = (selectedView === 'files' ? showSelectedFilesOnly : showSelectedOnly) ? 'Show All' : 'Show Selected'; }
+}
+
+function setView(nextView: SelectedView): void {
+    selectedView = nextView;
+    if (nextView !== 'files') { currentView = nextView; }
+    vscode.setState({ view: selectedView });
+    const filesActive = selectedView === 'files';
+    document.getElementById('filesView')?.classList.toggle('is-hidden', !filesActive);
+    updateSelectionToggleLabel();
+    const input = document.getElementById('searchInput') as HTMLInputElement | null;
+    if (input) { input.placeholder = filesActive ? 'Search files or symbols...' : 'Search symbols...'; }
+    updateResetColumnWidthsButton();
+    document.body.classList.toggle('classic-view', selectedView === 'classic');
+    document.body.classList.toggle('table-view', selectedView === 'table');
+    viewConfigs.classic.container?.classList.toggle('is-hidden', selectedView !== 'classic');
+    viewConfigs.table.container?.classList.toggle('is-hidden', selectedView !== 'table');
     renderTables(lastRegions);
+    if (filesActive) { return; }
 
     const searchInput = document.getElementById('searchInput') as HTMLInputElement | null;
     if (searchInput && searchInput.value) {
@@ -1159,6 +1163,16 @@ function setView(nextView: ViewMode): void {
 }
 
 function renderTables(regions: Region[]): void {
+    if (selectedView === 'files') {
+        resetTableRegions(viewConfigs.classic.body);
+        resetTableRegions(viewConfigs.table.body);
+        const query = (document.getElementById('searchInput') as HTMLInputElement | null)?.value ?? '';
+        renderFileMatrix(regions, query);
+        return;
+    }
+    document.getElementById('filesHead')?.replaceChildren();
+    document.getElementById('filesBody')?.replaceChildren();
+    document.getElementById('filesFoot')?.replaceChildren();
     const icons = getIconUris();
     const views = Object.keys(viewConfigs) as ViewMode[];
     const plan = createSingleViewRenderPlan(views, currentView);
@@ -1178,6 +1192,205 @@ function renderTables(regions: Region[]): void {
     syncRowSelection();
     syncSelectionCheckboxes();
     scheduleColumnLayout(plan.render);
+}
+
+function shortFileName(name: string): string {
+    return name.replace(/\\/g, '/').split('/').pop() ?? name;
+}
+
+function renderFileMatrix(regions: Region[], query: string): void {
+    const head = document.getElementById('filesHead');
+    const body = document.getElementById('filesBody');
+    const foot = document.getElementById('filesFoot');
+    const count = document.getElementById('searchMatchCount');
+    if (!head || !body || !foot) { return; }
+    head.replaceChildren();
+    body.replaceChildren();
+    foot.replaceChildren();
+    if (matrixInput !== regions) { cachedMatrix = undefined; matrixInput = regions; }
+    if (regions.length === 0) {
+        if (count) { count.textContent = ''; }
+        return;
+    }
+    const matrix = cachedMatrix ?? (cachedMatrix = buildFileRegionMatrix(regions));
+    const validKeys = new Set(matrix.rows.map(row => row.key));
+    for (const key of selectedFiles) {
+        if (!validKeys.has(key)) { selectedFiles.delete(key); }
+    }
+    if (!selectedFiles.size) { showSelectedFilesOnly = false; }
+    updateSelectionToggleLabel();
+    const sortIndex = matrix.columns.findIndex(column => column.key === fileSort.field);
+    if (sortIndex < 0 && fileSort.field !== 'name') { fileSort = { field: 'name', ascending: true }; }
+    const labels = new Map<string, number>();
+    for (const row of matrix.rows) {
+        const label = shortFileName(row.name);
+        labels.set(label, (labels.get(label) ?? 0) + 1);
+    }
+    const displayName = (name: string): string => {
+        const label = shortFileName(name);
+        return (labels.get(label) ?? 0) > 1 ? name : label;
+    };
+    const rows = [...matrix.rows].sort((a, b) => {
+        if (fileSort.field === 'name') {
+            if (a.key === 'unattributed') { return b.key === 'unattributed' ? 0 : 1; }
+            if (b.key === 'unattributed') { return -1; }
+            return displayName(a.name).localeCompare(displayName(b.name)) * (fileSort.ascending ? 1 : -1);
+        }
+        const difference = a.cells[sortIndex].bytes - b.cells[sortIndex].bytes;
+        return difference * (fileSort.ascending ? 1 : -1) || a.name.localeCompare(b.name);
+    });
+    const header = document.createElement('tr');
+    const appendHeader = (label: string, field: string, title: string) => {
+        const cell = document.createElement('th');
+        cell.scope = 'col';
+        cell.title = title;
+        const selected = fileSort.field === field;
+        cell.setAttribute('aria-sort', selected ? (fileSort.ascending ? 'ascending' : 'descending') : 'none');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.fileSort = field;
+        button.textContent = label + (selected ? (fileSort.ascending ? ' ▲' : ' ▼') : ' ↕');
+        button.addEventListener('click', () => {
+            fileSort = { field, ascending: selected ? !fileSort.ascending : field === 'name' };
+            renderFileMatrix(lastRegions, (document.getElementById('searchInput') as HTMLInputElement | null)?.value ?? '');
+        });
+        cell.appendChild(button);
+        header.appendChild(cell);
+    };
+    appendHeader('File', 'name', 'Source file or linked object/archive member');
+    const clear = document.createElement('button');
+    clear.className = 'file-clear-selection';
+    clear.type = 'button';
+    clear.textContent = '✕';
+    clear.title = 'Clear file selection';
+    clear.setAttribute('aria-label', 'Clear file selection');
+    clear.disabled = selectedFiles.size === 0;
+    clear.addEventListener('click', () => {
+        selectedFiles.clear();
+        showSelectedFilesOnly = false;
+        renderFileMatrix(lastRegions, query);
+        document.getElementById('toggleSelectionButton')?.focus();
+    });
+    header.cells[0].appendChild(clear);
+    for (const column of matrix.columns) {
+        appendHeader(column.name, column.key, `Origin: 0x${column.startAddress.toString(16)} | Capacity: ${column.size} B`);
+    }
+    head.appendChild(header);
+
+    let matcher: (text: string) => boolean;
+    const search = query.trim();
+    if (count) { count.textContent = ''; }
+    try {
+        matcher = createTextMatcher(search, {
+            caseSensitive: document.getElementById('caseSensitive')?.classList.contains('active') ?? false,
+            wholeWord: document.getElementById('wholeWord')?.classList.contains('active') ?? false,
+            useRegex: document.getElementById('useRegex')?.classList.contains('active') ?? false,
+        });
+    } catch {
+        if (count) { count.textContent = 'Invalid regex'; }
+        matcher = () => false;
+    }
+    const appendSource = (cell: HTMLTableCellElement, text: string, source?: string, line = 1): void => {
+        if (!source) { cell.appendChild(document.createTextNode(text)); return; }
+        const link = document.createElement('a');
+        link.textContent = text;
+        link.href = '#';
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            const scrollTop = document.getElementById('scroll-container')?.scrollTop ?? 0;
+            vscode.postMessage({ command: 'openFile', filePath: source, lineNumber: Math.max(1, line), scrollTop });
+        });
+        cell.appendChild(link);
+    };
+    const appendBytes = (row: HTMLTableRowElement, bytes: number, title = ''): void => {
+        const cell = row.insertCell();
+        cell.textContent = bytes + ' B';
+        cell.classList.toggle('file-zero', bytes === 0);
+        cell.title = title;
+    };
+    let visible = 0;
+    for (const item of rows) {
+        if (showSelectedFilesOnly && !selectedFiles.has(item.key)) { continue; }
+        const fileMatches = !search || matcher(item.name) || matcher(displayName(item.name)) || item.objects.some(matcher);
+        const matchingDetails = search ? item.details.filter(detail => matcher(detail.name) || matcher(detail.section)) : [];
+        if (!fileMatches && matchingDetails.length === 0) { continue; }
+        visible++;
+        const row = document.createElement('tr');
+        row.dataset.fileKey = item.key;
+        row.classList.toggle('file-unattributed', item.key === 'unattributed');
+        const name = row.insertCell();
+        name.title = [item.name, ...item.objects.filter(object => object !== item.name)].join('\n');
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.className = 'file-select';
+        check.dataset.fileKey = item.key;
+        check.checked = selectedFiles.has(item.key);
+        check.setAttribute('aria-label', 'Select ' + displayName(item.name));
+        check.addEventListener('change', () => {
+            if (check.checked) { selectedFiles.add(item.key); } else { selectedFiles.delete(item.key); }
+            if (!selectedFiles.size) { showSelectedFilesOnly = false; }
+            renderFileMatrix(lastRegions, query);
+            const next = Array.from(document.querySelectorAll<HTMLInputElement>('#filesBody .file-select'))
+                .find(input => input.dataset.fileKey === item.key);
+            (next ?? document.getElementById('toggleSelectionButton'))?.focus();
+        });
+        name.appendChild(check);
+        row.classList.toggle('file-selected', check.checked);
+        const expanded = expandedFiles.has(item.key) || (!fileMatches && matchingDetails.length > 0);
+        if (item.details.length > 0) {
+            const toggle = document.createElement('button');
+            toggle.className = 'file-expand';
+            toggle.type = 'button';
+            toggle.textContent = expanded ? '▾' : '▸';
+            toggle.setAttribute('aria-expanded', String(expanded));
+            toggle.setAttribute('aria-label', (expanded ? 'Collapse ' : 'Expand ') + displayName(item.name));
+            toggle.disabled = !fileMatches;
+            toggle.addEventListener('click', () => {
+                if (expandedFiles.has(item.key)) { expandedFiles.delete(item.key); } else { expandedFiles.add(item.key); }
+                renderFileMatrix(lastRegions, (document.getElementById('searchInput') as HTMLInputElement | null)?.value ?? '');
+            });
+            name.appendChild(toggle);
+        }
+        appendSource(name, displayName(item.name), item.source);
+        for (const contribution of item.cells) {
+            appendBytes(row, contribution.bytes, Object.entries(contribution.sections).map(([name, bytes]) => name + ': ' + bytes + ' B').join('\n'));
+        }
+        body.appendChild(row);
+        if (!expanded) { continue; }
+        const details = [...(fileMatches ? item.details : matchingDetails)].sort((a, b) => {
+            if (a.remainder !== b.remainder) { return a.remainder ? 1 : -1; }
+            const byName = a.name.localeCompare(b.name);
+            if (fileSort.field === 'name') { return byName * (fileSort.ascending ? 1 : -1); }
+            return (a.bytes[sortIndex] - b.bytes[sortIndex]) * (fileSort.ascending ? 1 : -1) || byName;
+        });
+        for (const detail of details) {
+            const child = document.createElement('tr');
+            child.className = 'file-detail' + (detail.remainder ? ' file-remainder' : '');
+            child.dataset.parentFile = item.key;
+            const symbol = child.insertCell();
+            symbol.title = detail.description;
+            appendSource(symbol, detail.name, detail.source, detail.line);
+            for (const bytes of detail.bytes) { appendBytes(child, bytes, detail.description); }
+            body.appendChild(child);
+        }
+    }
+    if (selectedFiles.size > 0) {
+        const selected = document.createElement('tr');
+        selected.className = 'file-selected-total';
+        selected.insertCell().textContent = `Selected total (${selectedFiles.size})`;
+        for (const bytes of selectedFileTotals(matrix, selectedFiles)) {
+            selected.insertCell().textContent = bytes + ' B';
+        }
+        foot.appendChild(selected);
+    }
+    const total = document.createElement('tr');
+    total.insertCell().textContent = search || showSelectedFilesOnly || selectedFiles.size ? 'Total (all files)' : 'Total';
+    for (const bytes of matrix.totals) { total.insertCell().textContent = bytes + ' B'; }
+    foot.appendChild(total);
+    if (count && count.textContent !== 'Invalid regex') {
+        const label = visible === 1 ? 'file' : 'files';
+        count.textContent = search ? (visible ? `Found: ${visible} ${label}` : 'No matches') : showSelectedFilesOnly ? `Selected: ${visible} ${label}` : '';
+    }
 }
 
 function showAnalysisStatus(message?: string, level: 'error' | 'warning' = 'error'): void {
@@ -1211,8 +1424,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     viewSelect?.addEventListener('change', () => {
-        const nextView = (viewSelect.value as ViewMode) || 'classic';
-        setView(nextView);
+        const nextView = viewSelect.value;
+        setView(nextView === 'table' || nextView === 'files' ? nextView : 'classic');
     });
 
     resetColumnWidthsButton?.addEventListener('click', () => {
@@ -1222,14 +1435,18 @@ document.addEventListener('DOMContentLoaded', () => {
         scheduleColumnLayout(currentView);
     });
 
-    const updateSelectionToggleLabel = () => {
-        if (!toggleSelectionButton) {
-            return;
-        }
-        toggleSelectionButton.textContent = showSelectedOnly ? 'Show All' : 'Show Selected';
-    };
 
     toggleSelectionButton?.addEventListener('click', () => {
+        if (selectedView === 'files') {
+            if (!showSelectedFilesOnly && !selectedFiles.size) {
+                showTemporaryTooltip(toggleSelectionButton, 'Select at least one file to use Show Selected.');
+                return;
+            }
+            showSelectedFilesOnly = !showSelectedFilesOnly;
+            const query = (document.getElementById('searchInput') as HTMLInputElement | null)?.value ?? '';
+            renderFileMatrix(lastRegions, query);
+            return;
+        }
         const searchInput = document.getElementById('searchInput') as HTMLInputElement | null;
         const hasSearchQuery = (searchInput?.value ?? '').trim().length > 0;
 
@@ -1287,7 +1504,7 @@ document.addEventListener('DOMContentLoaded', () => {
     searchInput?.addEventListener('input', () => {
         clearTimeout(searchTimeout);
         searchTimeout = setTimeout(() => {
-            if (showSelectedOnly && searchInput.value.trim().length > 0) {
+            if (selectedView !== 'files' && showSelectedOnly && searchInput.value.trim().length > 0) {
                 showSelectedOnly = false;
                 updateSelectionToggleLabel();
             }
@@ -1324,7 +1541,8 @@ document.addEventListener('DOMContentLoaded', () => {
     attachTableHandlers('table');
     attachColumnResizers('classic');
     attachColumnResizers('table');
-    setView(currentView);
+    if (viewSelect) { viewSelect.value = selectedView; }
+    setView(selectedView);
     updateSelectionToggleLabel();
 
     const scrollContainer = document.getElementById('scroll-container');
@@ -1347,12 +1565,18 @@ window.addEventListener('message', (event: MessageEvent) => {
 
     switch (message.command) {
         case 'showMapData':
-            currentConfigurationKey = typeof message.configurationKey === 'string'
-                ? message.configurationKey
-                : '';
+            const nextConfigurationKey = typeof message.configurationKey === 'string' ? message.configurationKey : '';
+            if (currentConfigurationKey !== nextConfigurationKey) {
+                expandedFiles.clear();
+                selectedFiles.clear();
+                showSelectedFilesOnly = false;
+            }
+            currentConfigurationKey = nextConfigurationKey;
             currentColumnLayouts = sanitizeColumnLayouts(message.columnLayouts);
             updateResetColumnWidthsButton();
             lastRegions = message.data || [];
+            matrixInput = undefined;
+            cachedMatrix = undefined;
             showAnalysisStatus(
                 Array.isArray(message.warnings) && message.warnings.length > 0
                     ? message.warnings.join('\n')
@@ -1368,12 +1592,9 @@ window.addEventListener('message', (event: MessageEvent) => {
                     folderDiv.textContent = message.currentBuildFolderRelativePath;
                 }
             }
-            const toggleSelectionButton = document.getElementById('toggleSelectionButton') as HTMLButtonElement | null;
-            if (toggleSelectionButton) {
-                toggleSelectionButton.textContent = 'Show Selected';
-            }
+            updateSelectionToggleLabel();
             const searchInput = document.getElementById('searchInput') as HTMLInputElement | null;
-            if (searchInput && searchInput.value) {
+            if (selectedView !== 'files' && searchInput && searchInput.value) {
                 const table = viewConfigs[currentView].table;
                 if (table) {
                     performSearch(searchInput.value.trim(), table);
@@ -1383,7 +1604,12 @@ window.addEventListener('message', (event: MessageEvent) => {
         case 'showAnalysisError':
             const failureState = createAnalysisFailureUiState(message.message);
             lastRegions = [];
+            matrixInput = undefined;
+            cachedMatrix = undefined;
             expandedKeys.clear();
+            expandedFiles.clear();
+            selectedFiles.clear();
+            showSelectedFilesOnly = false;
             selectedKeys.clear();
             selectedRowKey = null;
             showSelectedOnly = false;

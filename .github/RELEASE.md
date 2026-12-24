@@ -8,9 +8,9 @@
    improvements and links to issues).
 3. Open and review the release PR to `master`, using a merge commit rather
    than squash/rebase. Require Linux + Windows extension-host tests,
-   full runtime audit, development audit gate, production build and VSIX
-   content validation. The approved, unchanged v1.1.9 dev dependency baseline
-   is a temporary exception tracked in #18; remove it when resolved.
+   zero-vulnerability runtime and full development audits, minimum-supported
+   VS Code smoke, production build and VSIX content validation. CI uses
+   Node.js 24 LTS and installs from the lockfile without lifecycle scripts.
 4. After merge, wait for the successful **push** CI on the exact master commit.
    Run the **Publish verified GitHub release** workflow on master, with the
    version, exact master SHA and successful CI run ID. It uses that run's

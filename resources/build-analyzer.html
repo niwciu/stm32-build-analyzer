@@ -536,6 +536,38 @@
       opacity: 1;
       transform: translateY(0);
     }
+    #filesView .file-table-scroll { max-width: 100%; overflow-x: auto; }
+    #filesTable { border-collapse: collapse; width: max-content; min-width: 400px; max-width: none; }
+    #filesTable th, #filesTable td { border: 1px solid var(--vscode-editorWidget-border, #555); padding: 8px 12px; }
+    #filesTable th { background: var(--vscode-editorWidget-background, var(--vscode-editor-background)); }
+    #filesTable th:first-child, #filesTable td:first-child {
+      position: sticky; left: 0; z-index: 1; background: var(--vscode-editor-background);
+      text-align: left; min-width: 180px; max-width: 380px; overflow-wrap: anywhere;
+    }
+    #filesTable th:not(:first-child), #filesTable td:not(:first-child) { text-align: right; white-space: nowrap; min-width: 90px; }
+    #filesTable th button { background: transparent; color: inherit; border: 0; cursor: pointer; font: inherit; font-weight: bold; white-space: nowrap; padding: 0; }
+    #filesTable th button:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+    #filesTable td.file-zero { color: var(--vscode-descriptionForeground); }
+    #filesTable tfoot { font-weight: bold; }
+    #filesTable tfoot td { border-top: 2px solid var(--vscode-editorWidget-border, #555); }
+    .file-matrix-note { color: var(--vscode-descriptionForeground); font-size: 12px; margin: 10px 0; }
+    #filesTable a { color: var(--vscode-textLink-foreground); }
+    #filesTable tr.file-unattributed td:first-child { font-style: italic; }
+    #filesTable .file-expand {
+      border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 15px;
+      padding: 0 6px 0 0; min-width: 22px;
+    }
+    #filesTable .file-expand:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+    #filesTable tr[data-file-key] td { font-weight: 600; }
+    #filesTable .file-select { margin: 0 8px 0 0; vertical-align: middle; }
+    #filesTable th .file-clear-selection { margin-left: 12px; font-size: 12px; }
+    #filesTable th .file-clear-selection:disabled { opacity: 0.35; cursor: default; }
+    #filesTable .file-selected td { background: var(--vscode-editor-findMatchHighlightBackground, transparent); }
+    #filesTable .file-selected-total td { color: var(--vscode-textLink-foreground); }
+    #filesTable .file-selected-total td:first-child { color: var(--vscode-textLink-foreground); }
+    #filesTable .file-detail td:first-child { padding-left: 72px; font-size: 0.94em; }
+    #filesTable .file-remainder td:first-child { font-style: italic; color: var(--vscode-descriptionForeground); }
+    #filesTable .file-detail td { padding-top: 5px; padding-bottom: 5px; }
   </style>
 </head>
 <body>
@@ -545,6 +577,7 @@
     <select id="viewSelect" aria-label="Select view">
       <option value="classic">Classic View</option>
       <option value="table">Table View</option>
+      <option value="files">Files View</option>
     </select>
     <button id="resetColumnWidthsButton" class="is-hidden" type="button" title="Restore the default column widths for this build configuration and view">Restore Default Layout</button>
     <button id="toggleSelectionButton" type="button">Show Selected</button>
@@ -610,6 +643,16 @@
         </thead>
         <tbody id="regionsBodyModern"></tbody>
       </table>
+    </section>
+    <section id="filesView" class="view-pane is-hidden">
+      <div class="file-table-scroll">
+        <table id="filesTable" aria-label="Memory usage by file and region">
+          <thead id="filesHead"></thead>
+          <tbody id="filesBody"></tbody>
+          <tfoot id="filesFoot"></tfoot>
+        </table>
+      </div>
+      <p class="file-matrix-note">Each column is an actual memory region from the build. Expand a file to see its symbols; hover over a cell for section details. Other bytes include padding or bytes without a known symbol. Unattributed has no reliable file ownership.</p>
     </section>
   </div>
 

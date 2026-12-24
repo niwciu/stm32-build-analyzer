@@ -30,6 +30,8 @@ This fork removes that dependency, adds broader file handling, and enhances the 
 - Detailed breakdown of memory sections and symbols
 - Clickable links from symbols to source files
 - Visual panel with color-coded usage (RAM, Flash)
+- Three views: Classic, Table and Files
+- File-level memory usage matrix with a separate column for each actual linker memory region
 - Sorting by symbol name/address/size within each section
 - The Name column grows for long symbols until the table reaches 90% of the view, then truncates with a full hover tooltip
 - Resizable columns with separately saved Classic/Table layouts for each build configuration and one-click default restoration
@@ -51,12 +53,9 @@ This fork removes that dependency, adds broader file handling, and enhances the 
 
 #### Requirements
 
-1. Node.js installed  
-2. npm installed  
-3. `vsce` installed:
-   ```bash
-   npm install -g @vscode/vsce
-   ```
+1. Node.js 24 LTS (24.5 or newer) for the development toolchain. The extension still supports VS Code 1.96 and newer.
+2. npm installed (included with Node.js).
+3. VSCE is installed as a locked development dependency; a global installation is not needed.
 
 #### Build and Install manual
 1. Clone the repository:
@@ -66,7 +65,7 @@ This fork removes that dependency, adds broader file handling, and enhances the 
    ```
 2. Install dependencies:
    ```bash
-   npm install
+   npm ci --ignore-scripts
    ```
 3. Build the .vsix package using vsce:
    ```bash
@@ -92,6 +91,17 @@ This fork removes that dependency, adds broader file handling, and enhances the 
 - Click the button next to **Name**, **Address**, or **Size** headers to sort symbols within a section (click again to toggle ascending/descending).
 
 ---
+
+### Files View
+
+Choose **Files View** from the view selector. Classic and Table views continue to display regions, sections and symbols. Files View provides a flat table with one row per source file (or linked object/archive member) and one column for each actual memory region in the MAP, including multiple RAM banks, external/custom and unused regions. Sort by any region, search file paths or symbols, and use the disclosure arrow to expand a file into its functions/variables in the same region columns. Hover over numeric cells for the contributing sections. Aliases and overlapping symbols are grouped and counted once; unsymbolized bytes are shown as Other bytes per section, so expanded details reconcile with the file total. Click a source filename when debug information provides its path. Mark files using their checkboxes and choose **Show Selected** to focus on those files. Selected total sums all checked files by region, independently of any search; Total (all files) always shows the complete build. Use the clear-selection button in the File header to reset.
+
+File totals come from disjoint linked input-section ranges validated against ELF output sections, rather than from adding symbol sizes.
+
+- Initialized data consumes both its runtime region and its Flash load image; uninitialized/NOLOAD data has no Flash image.
+- A source path is used when matching debug information identifies it unambiguously; otherwise the object/archive member is shown. With LTO, contributions may belong to generated objects instead of original source files.
+- Padding, linker-generated ranges and ambiguous or unmatched ranges are counted as **Unattributed**. The totals include them. Region names are used as supplied by the linker rather than guessed from their names or addresses.
+- Duplicate filenames are disambiguated by full path. Original Classic/Table column layouts and functionality are unchanged.
 
 ## ⚙️ Configuration
 
