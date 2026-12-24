@@ -1,0 +1,49 @@
+/* Integration test with real GNU compiler/linker outputs, including LTO. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { MapElfParser, spawnTool } = require('../../out/services/MapElfParser');
+const { groupByFile } = require('../../out/utils/fileMemory');
+
+async function main() {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'build-analyzer-file-memory-'));
+    const run = (tool, args) => execFileSync(tool, args, { cwd: folder, stdio: 'pipe' });
+    try {
+        fs.writeFileSync(path.join(folder, 'main.c'), 'int initialized_main=7; int zero_main[3]; extern int uart(void); int main(void){return initialized_main+uart()+zero_main[0];}\n');
+        fs.writeFileSync(path.join(folder, 'uart.c'), 'int initialized_uart=2; int buffer[8]; int uart(void){return initialized_uart+buffer[0];}\n');
+        fs.writeFileSync(path.join(folder, 'memory.ld'), `MEMORY {
+ FLASH (rx) : ORIGIN = 0x08000000, LENGTH = 64K
+ RAM (rwx) : ORIGIN = 0x20000000, LENGTH = 8K
+}
+SECTIONS {
+ .text : { *(.text*) *(.rodata*) } > FLASH
+ .data : { *(.data*) } > RAM AT> FLASH
+ .bss (NOLOAD) : { *(.bss*) *(COMMON) } > RAM
+ /DISCARD/ : { *(.eh_frame*) *(.note*) }
+}
+`);
+        for (const lto of [false, true]) {
+            const flags = lto ? ['-flto'] : [];
+            run('gcc', ['-g', '-O0', '-ffunction-sections', '-fdata-sections', '-fno-pie', ...flags, '-c', 'main.c', 'uart.c']);
+            run('gcc', ['-nostdlib', '-no-pie', ...flags, '-Wl,-T,memory.ld,-Map=firmware.map', 'main.o', 'uart.o', '-o', 'firmware.elf']);
+            const parser = new MapElfParser('', false, (cmd, args, opts) => spawnTool(cmd.replace('arm-none-eabi-', ''), args, opts));
+            const regions = await parser.parse(path.join(folder, 'firmware.map'), path.join(folder, 'firmware.elf'));
+            const files = groupByFile(regions);
+            assert.equal(files.reduce((sum, f) => sum + f.flash, 0), regions.find(r => r.name === 'FLASH').used);
+            assert.equal(files.reduce((sum, f) => sum + f.ram, 0), regions.find(r => r.name === 'RAM').used);
+            assert.ok(files.some(f => f.flash > 0 && f.ram > 0));
+            if (!lto) {
+                const main = files.find(f => f.name.endsWith('main.c'));
+                const uart = files.find(f => f.name.endsWith('uart.c'));
+                assert.ok(main && uart, 'source paths mapped from object and debug information');
+                assert.equal(main.ram, 16);
+                assert.equal(uart.ram, 36);
+                assert.equal(main.parts.filter(p => p.section === '.data').length, 2);
+            }
+            console.log(`Real GNU MAP/ELF (${lto ? 'LTO' : 'normal'}): verified file and region totals`);
+        }
+    } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

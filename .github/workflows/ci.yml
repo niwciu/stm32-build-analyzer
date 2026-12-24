@@ -57,6 +57,12 @@ jobs:
         if: runner.os == 'Linux'
         run: npm run package
 
+      - name: Verify real GNU file grouping and rendered webview
+        if: runner.os == 'Linux'
+        run: |
+          node .github/scripts/check-file-memory.cjs
+          node .github/scripts/check-webview-grouping.cjs
+
       - name: Package VSIX
         if: runner.os == 'Linux'
         run: npm run vsix -- --out stm32-build-analyzer-enhanced.vsix

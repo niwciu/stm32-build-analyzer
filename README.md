@@ -30,6 +30,8 @@ This fork removes that dependency, adds broader file handling, and enhances the 
 - Detailed breakdown of memory sections and symbols
 - Clickable links from symbols to source files
 - Visual panel with color-coded usage (RAM, Flash)
+- Independent view (Classic/Table) and grouping (Memory Region/File)
+- File-level Flash, RAM and other memory attribution from GNU linker MAP input sections and ELF placements
 - Sorting by symbol name/address/size within each section
 - The Name column grows for long symbols until the table reaches 90% of the view, then truncates with a full hover tooltip
 - Resizable columns with separately saved Classic/Table layouts for each build configuration and one-click default restoration
@@ -92,6 +94,16 @@ This fork removes that dependency, adds broader file handling, and enhances the 
 - Click the button next to **Name**, **Address**, or **Size** headers to sort symbols within a section (click again to toggle ascending/descending).
 
 ---
+
+### Group by file
+
+Use **Group by → File** with either Classic View or Table View. File totals are obtained from the linked input-section ranges in the GNU MAP and validated against ELF output sections, rather than by adding symbol sizes. Expand a file to see its regions, section contributions and available symbols. Sort files by Flash or RAM and search files, sections or symbols.
+
+- Initialized data consumes both its runtime memory and its Flash load image; uninitialized/NOLOAD data has no Flash image.
+- A source path is used when matching debug information identifies it unambiguously; otherwise the object/archive member is shown. With LTO, contributions may belong to generated objects instead of original source files.
+- Padding, linker-generated ranges and ambiguous or unmatched ranges are counted as **Unattributed**. The totals include them. Symbol sizes are detail only and may overlap (for example aliases).
+- RAM/TCM and Flash/ROM-named regions are classified into RAM and Flash; unfamiliar region names are counted as **Other**. Actual region names remain visible in expanded sections. File grouping does not change existing region totals.
+- Column layouts are stored independently for each combination of view and grouping.
 
 ## ⚙️ Configuration
 

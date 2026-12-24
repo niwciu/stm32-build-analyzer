@@ -536,6 +536,9 @@
       opacity: 1;
       transform: translateY(0);
     }
+    body:not(.file-grouping) .file-only-sort .sort-indicator,
+    body:not(.file-grouping) .file-only-sort .sort-button { display: none; }
+    body:not(.file-grouping) .file-only-sort { cursor: default; }
   </style>
 </head>
 <body>
@@ -545,6 +548,11 @@
     <select id="viewSelect" aria-label="Select view">
       <option value="classic">Classic View</option>
       <option value="table">Table View</option>
+    </select>
+    <label for="groupSelect">Group by:</label>
+    <select id="groupSelect" aria-label="Group by">
+      <option value="region">Memory Region</option>
+      <option value="file">File</option>
     </select>
     <button id="resetColumnWidthsButton" class="is-hidden" type="button" title="Restore the default column widths for this build configuration and view">Restore Default Layout</button>
     <button id="toggleSelectionButton" type="button">Show Selected</button>
@@ -562,6 +570,7 @@
       <span id="buildFolderPath"></span>
     </div>
 
+    <div id="fileSummary" class="current-build-folder is-hidden" role="status"></div>
     <section id="classicView" class="view-pane">
       <table id="regionsTable" class="gray resizable-table">
         <colgroup>
@@ -582,8 +591,8 @@
             <td class="sortable-header" data-sort="size" title="Sort symbols by size">
               Size <button class="sort-button" data-sort-key="size" data-active="false" aria-label="Sort by size">⇅</button>
             </td>
-            <td>Used</td>
-            <td>Free</td>
+            <td class="sortable-header file-only-sort" data-sort="ram">Used <button class="sort-button" data-sort-key="ram" aria-label="Sort by RAM">⇅</button></td>
+            <td class="sortable-header file-only-sort" data-sort="other">Free <button class="sort-button" data-sort-key="other" aria-label="Sort by other memory">⇅</button></td>
           </tr>
         </thead>
         <tbody id="regionsBody"></tbody>
@@ -604,8 +613,8 @@
             <th class="sortable-header" data-sort="name">Name <span id="sort-name" class="sort-indicator">↕</span></th>
             <th class="sortable-header" data-sort="address">Address <span id="sort-address" class="sort-indicator">↕</span></th>
             <th class="sortable-header" data-sort="size">Size <span id="sort-size" class="sort-indicator">↕</span></th>
-            <th>Used</th>
-            <th>Free</th>
+            <th class="sortable-header file-only-sort" data-sort="ram">Used <span id="sort-ram" class="sort-indicator">↕</span></th>
+            <th class="sortable-header file-only-sort" data-sort="other">Free <span id="sort-other" class="sort-indicator">↕</span></th>
           </tr>
         </thead>
         <tbody id="regionsBodyModern"></tbody>

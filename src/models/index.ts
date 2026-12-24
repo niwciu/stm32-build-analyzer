@@ -1,3 +1,11 @@
+export interface FileContribution {
+    object: string | null;
+    source?: string;
+    startAddress: number;
+    size: number;
+    symbols: SymbolEntry[];
+}
+
 export interface SymbolEntry {
     name: string;
     startAddress: number;
@@ -12,6 +20,7 @@ export interface SymbolEntry {
     size: number;
     loadAddress: number;
     symbols: SymbolEntry[];
+    fileContributions?: FileContribution[];
   }
   
   export interface Region {
