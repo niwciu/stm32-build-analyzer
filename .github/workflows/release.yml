@@ -1,0 +1,127 @@
+name: Publish verified GitHub release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Exact release tag, such as v1.1.10'
+        type: string
+        required: true
+      expected_sha:
+        description: 'Exact master commit with successful push CI'
+        type: string
+        required: true
+      ci_run_id:
+        description: 'Successful CI Pipeline run ID for that master commit'
+        type: string
+        required: true
+      confirm:
+        description: 'Publish an immutable GitHub release from that tested artifact'
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: versioned-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master' && inputs.confirm == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Verify exact tag, commit, version, and successful CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.version }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$CI_RUN_ID" =~ ^[0-9]+$ ]]
+          git fetch origin master --tags
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(git rev-parse origin/master)" == "$EXPECTED_SHA" ]]
+          python3 - "$TAG" <<'PY'
+          import json, pathlib, sys
+          tag = sys.argv[1]
+          pkg = json.load(open("package.json"))
+          lock = json.load(open("package-lock.json"))
+          assert tag == "v" + pkg["version"]
+          assert lock["version"] == lock["packages"][""]["version"] == pkg["version"]
+          assert pkg["publisher"] == "niwciu"
+          assert pkg["name"] == "stm32-build-analyzer-enhanced"
+          assert pathlib.Path(f"release-description-{tag}.md").is_file()
+          assert f"## [{pkg['version']}]" in pathlib.Path("CHANGELOG.md").read_text()
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" \
+            --jq '{sha:.head_sha, branch:.head_branch, event:.event, conclusion:.conclusion, path:.path}' > run.json
+          jq -e --arg sha "$EXPECTED_SHA" '.sha == $sha and .branch == "master" and .event == "push" and .conclusion == "success" and .path == ".github/workflows/ci.yml"' run.json
+
+      - name: Download exact validated VSIX
+        uses: actions/download-artifact@v8
+        with:
+          name: validated-vsix
+          path: release
+          run-id: ${{ inputs.ci_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Validate artifact and publish immutable tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.version }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          VSIX="stm32-build-analyzer-enhanced-${TAG#v}.vsix"
+          mv release/stm32-build-analyzer-enhanced.vsix "release/$VSIX"
+          python3 - "$TAG" "release/$VSIX" <<'PY'
+          import json, pathlib, sys, zipfile
+          tag, filename = sys.argv[1:]
+          with zipfile.ZipFile(filename) as z:
+              pkg = json.loads(z.read("extension/package.json"))
+              assert "v" + pkg["version"] == tag
+              assert pkg["publisher"] == "niwciu" and pkg["name"] == "stm32-build-analyzer-enhanced"
+              assert all(n in z.namelist() for n in ("extension/dist/extension.js", "extension/dist/build-analyzer.bundle.js"))
+              assert not any(n.startswith(("extension/src/", "extension/webview/", "extension/node_modules/")) or n.endswith((".ts", ".map")) for n in z.namelist())
+              # Release 1.1.10: check the reporter's tested production files,
+              # allowing only the dated changelog and release-notes updates.
+              if tag == "v1.1.10":
+                  import hashlib
+                  expected = json.loads(pathlib.Path(".github/verified-vsix-1.1.10.json").read_text())
+                  assert set(z.namelist()) == set(expected) | {"extension/changelog.md", "extension/release-description-v1.1.10.md"}
+                  assert z.read("extension/changelog.md") == pathlib.Path("CHANGELOG.md").read_bytes()
+                  assert z.read("extension/release-description-v1.1.10.md") == pathlib.Path("release-description-v1.1.10.md").read_bytes()
+                  for name, digest in expected.items():
+                      assert hashlib.sha256(z.read(name)).hexdigest() == digest, f"Reported-tested file differs: {name}"
+          PY
+          (cd release && sha256sum "$VSIX" > SHA256SUMS.txt)
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            [[ "$(git rev-parse "refs/tags/$TAG^{commit}")" == "$EXPECTED_SHA" ]] || { echo "Existing tag differs; refusing"; exit 1; }
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "Release $TAG" "$EXPECTED_SHA"
+            git push origin "refs/tags/$TAG"
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Verify a successful prior publication; never overwrite assets.
+            mkdir -p published
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$VSIX" --pattern SHA256SUMS.txt --dir published
+            cmp "release/$VSIX" "published/$VSIX"
+            cmp release/SHA256SUMS.txt published/SHA256SUMS.txt
+          else
+            gh release create "$TAG" "release/$VSIX" release/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --notes-file "release-description-$TAG.md"
+          fi
+          cat release/SHA256SUMS.txt
