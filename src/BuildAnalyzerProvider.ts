@@ -203,7 +203,8 @@ export class BuildAnalyzerProvider implements vscode.WebviewViewProvider {
       }
 
       const viewModel = toAnalysisViewModel(result);
-      this.renderer?.showAnalysis(viewModel, buildFolder);
+      const configurationKey = `${path.normalize(paths.map)}\0${path.normalize(paths.elf)}`;
+      this.renderer?.showAnalysis(viewModel, buildFolder, configurationKey);
 
       if (result.status === 'cancelled') {
         this.lastRefreshError = undefined;

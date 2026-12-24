@@ -1,0 +1,668 @@
+{
+  "issue": 18,
+  "reference": "v1.1.9",
+  "reviewed": "2026-12-24",
+  "lockSha256": "8f359df86abf9d5b3d8b37f48b1f2100b230a9f30529bb1104c07f27d2b25520",
+  "known": {
+    "@azure/identity": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/@azure/identity"
+      ],
+      "via": [
+        "dependency:@azure/msal-node"
+      ]
+    },
+    "@azure/msal-node": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/@azure/msal-node"
+      ],
+      "via": [
+        "advisory:1243111:high:>=5.0.0-beta.0 <7.1.0",
+        "dependency:jsonwebtoken"
+      ]
+    },
+    "@eslint-community/eslint-utils": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/@eslint-community/eslint-utils"
+      ],
+      "via": [
+        "dependency:eslint"
+      ]
+    },
+    "@secretlint/config-loader": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/@secretlint/config-loader"
+      ],
+      "via": [
+        "dependency:ajv"
+      ]
+    },
+    "@secretlint/formatter": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/@secretlint/formatter"
+      ],
+      "via": [
+        "dependency:@textlint/linter-formatter",
+        "dependency:table"
+      ]
+    },
+    "@secretlint/node": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/@secretlint/node"
+      ],
+      "via": [
+        "dependency:@secretlint/config-loader",
+        "dependency:@secretlint/formatter"
+      ]
+    },
+    "@textlint/linter-formatter": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/@textlint/linter-formatter"
+      ],
+      "via": [
+        "dependency:table"
+      ]
+    },
+    "@typescript-eslint/eslint-plugin": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/@typescript-eslint/eslint-plugin"
+      ],
+      "via": [
+        "dependency:@typescript-eslint/parser",
+        "dependency:@typescript-eslint/type-utils",
+        "dependency:@typescript-eslint/utils",
+        "dependency:eslint"
+      ]
+    },
+    "@typescript-eslint/parser": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/@typescript-eslint/parser"
+      ],
+      "via": [
+        "dependency:@typescript-eslint/typescript-estree",
+        "dependency:eslint"
+      ]
+    },
+    "@typescript-eslint/type-utils": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/@typescript-eslint/type-utils"
+      ],
+      "via": [
+        "dependency:@typescript-eslint/typescript-estree",
+        "dependency:@typescript-eslint/utils",
+        "dependency:eslint"
+      ]
+    },
+    "@typescript-eslint/typescript-estree": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/@typescript-eslint/typescript-estree"
+      ],
+      "via": [
+        "dependency:minimatch",
+        "dependency:semver"
+      ]
+    },
+    "@typescript-eslint/utils": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/@typescript-eslint/utils"
+      ],
+      "via": [
+        "dependency:@eslint-community/eslint-utils",
+        "dependency:@typescript-eslint/typescript-estree",
+        "dependency:eslint"
+      ]
+    },
+    "@vscode/test-electron": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/@vscode/test-electron"
+      ],
+      "via": [
+        "dependency:semver"
+      ]
+    },
+    "@vscode/vsce": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/@vscode/vsce"
+      ],
+      "via": [
+        "dependency:@azure/identity",
+        "dependency:@secretlint/node",
+        "dependency:azure-devops-node-api",
+        "dependency:cheerio",
+        "dependency:glob",
+        "dependency:keytar",
+        "dependency:markdown-it",
+        "dependency:parse-semver",
+        "dependency:secretlint",
+        "dependency:semver",
+        "dependency:typed-rest-client"
+      ]
+    },
+    "@webpack-cli/configtest": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/@webpack-cli/configtest"
+      ],
+      "via": [
+        "dependency:webpack",
+        "dependency:webpack-cli"
+      ]
+    },
+    "@webpack-cli/info": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/@webpack-cli/info"
+      ],
+      "via": [
+        "dependency:webpack",
+        "dependency:webpack-cli"
+      ]
+    },
+    "@webpack-cli/serve": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/@webpack-cli/serve"
+      ],
+      "via": [
+        "dependency:webpack",
+        "dependency:webpack-cli"
+      ]
+    },
+    "ajv": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/@secretlint/config-loader/node_modules/ajv",
+        "node_modules/ajv-formats/node_modules/ajv",
+        "node_modules/schema-utils/node_modules/ajv",
+        "node_modules/table/node_modules/ajv"
+      ],
+      "via": [
+        "dependency:fast-uri"
+      ]
+    },
+    "ajv-formats": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/ajv-formats"
+      ],
+      "via": [
+        "dependency:ajv"
+      ]
+    },
+    "ajv-keywords": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/schema-utils/node_modules/ajv-keywords"
+      ],
+      "via": [
+        "dependency:ajv"
+      ]
+    },
+    "azure-devops-node-api": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/azure-devops-node-api"
+      ],
+      "via": [
+        "dependency:typed-rest-client"
+      ]
+    },
+    "brace-expansion": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/@eslint/config-array/node_modules/brace-expansion",
+        "node_modules/@eslint/eslintrc/node_modules/brace-expansion",
+        "node_modules/@vscode/vsce/node_modules/brace-expansion",
+        "node_modules/@vscode/vsce/node_modules/glob/node_modules/brace-expansion",
+        "node_modules/brace-expansion",
+        "node_modules/eslint/node_modules/brace-expansion"
+      ],
+      "via": [
+        "advisory:1240100:moderate:<1.1.21",
+        "advisory:1240101:moderate:>=2.0.0 <2.1.7",
+        "advisory:1240103:moderate:>=4.0.0 <5.0.12",
+        "advisory:1240104:high:<1.1.20",
+        "advisory:1240105:high:>=2.0.0 <2.1.6",
+        "advisory:1240107:high:>=4.0.0 <5.0.11",
+        "advisory:1240108:high:<1.1.19",
+        "advisory:1240109:high:>=2.0.0 <2.1.5",
+        "advisory:1240111:high:>=4.0.0 <5.0.10"
+      ]
+    },
+    "cheerio": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/cheerio"
+      ],
+      "via": [
+        "dependency:cheerio-select",
+        "dependency:domutils",
+        "dependency:htmlparser2",
+        "dependency:parse5",
+        "dependency:parse5-htmlparser2-tree-adapter",
+        "dependency:parse5-parser-stream",
+        "dependency:undici"
+      ]
+    },
+    "cheerio-select": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/cheerio-select"
+      ],
+      "via": [
+        "dependency:css-select",
+        "dependency:css-what",
+        "dependency:domutils"
+      ]
+    },
+    "cross-spawn": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/cross-spawn"
+      ],
+      "via": [
+        "advisory:1250823:critical:>=7.0.0 <7.1.0",
+        "advisory:1251546:high:>=7.0.4 <7.1.0",
+        "advisory:1251581:high:>=7.0.0 <7.1.1"
+      ]
+    },
+    "css-select": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/css-select"
+      ],
+      "via": [
+        "dependency:css-what",
+        "dependency:domutils"
+      ]
+    },
+    "css-what": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/css-what"
+      ],
+      "via": [
+        "advisory:1252497:moderate:>=3.0.0 <8.1.0",
+        "advisory:1252498:moderate:>=2.0.0 <8.1.0",
+        "advisory:1252499:moderate:>=3.0.0 <8.1.0"
+      ]
+    },
+    "domutils": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/domutils"
+      ],
+      "via": [
+        "advisory:1254456:high:>=1.3.0 <=4.0.2",
+        "advisory:1254457:moderate:>=3.1.0 <=4.0.2",
+        "advisory:1254458:moderate:>=1.1.0 <=4.0.2",
+        "advisory:1254459:moderate:>=1.0.0 <=4.0.2",
+        "advisory:1254460:moderate:>=1.5.0 <=4.0.2",
+        "advisory:1254538:high:>=2.8.0 <=4.0.2"
+      ]
+    },
+    "eslint": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/eslint"
+      ],
+      "via": [
+        "dependency:@eslint-community/eslint-utils",
+        "dependency:cross-spawn"
+      ]
+    },
+    "fast-uri": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/fast-uri"
+      ],
+      "via": [
+        "advisory:1240091:moderate:>=3.0.0 <3.1.8",
+        "advisory:1243098:moderate:>=3.0.0 <3.1.9",
+        "advisory:1243101:low:>=3.0.0 <3.1.9",
+        "advisory:1243104:moderate:>=3.1.3 <3.1.9",
+        "advisory:1243107:low:>=3.0.0 <3.1.9"
+      ]
+    },
+    "follow-redirects": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/follow-redirects"
+      ],
+      "via": [
+        "advisory:1242604:high:>=1.16.0 <1.16.1",
+        "advisory:1242605:high:>=1.16.0 <1.16.1",
+        "advisory:1244003:high:>=1.16.0 <=1.16.1"
+      ]
+    },
+    "foreground-child": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/foreground-child"
+      ],
+      "via": [
+        "dependency:cross-spawn"
+      ]
+    },
+    "glob": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/@vscode/vsce/node_modules/glob",
+        "node_modules/glob"
+      ],
+      "via": [
+        "advisory:1250742:moderate:>=9.0.0 <13.0.7",
+        "dependency:foreground-child",
+        "dependency:minimatch"
+      ]
+    },
+    "htmlparser2": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/htmlparser2"
+      ],
+      "via": [
+        "dependency:domutils"
+      ]
+    },
+    "jsonwebtoken": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/jsonwebtoken"
+      ],
+      "via": [
+        "dependency:semver"
+      ]
+    },
+    "keytar": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/keytar"
+      ],
+      "via": [
+        "dependency:prebuild-install"
+      ]
+    },
+    "markdown-it": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/markdown-it"
+      ],
+      "via": [
+        "advisory:1242600:high:<14.3.2",
+        "advisory:1242646:low:<14.3.3",
+        "advisory:1242672:high:>=14.1.0 <14.3.3",
+        "advisory:1244221:moderate:<14.3.1"
+      ]
+    },
+    "minimatch": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/@vscode/vsce/node_modules/glob/node_modules/minimatch",
+        "node_modules/minimatch"
+      ],
+      "via": [
+        "advisory:1244623:moderate:>=7.0.0 <11.0.1",
+        "advisory:1251034:moderate:>=7.4.0 <=11.0.7",
+        "dependency:brace-expansion",
+        "dependency:brace-expansion"
+      ]
+    },
+    "mocha": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/mocha"
+      ],
+      "via": [
+        "dependency:glob",
+        "dependency:minimatch",
+        "dependency:serialize-javascript"
+      ]
+    },
+    "node-abi": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/node-abi"
+      ],
+      "via": [
+        "dependency:semver"
+      ]
+    },
+    "normalize-package-data": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/normalize-package-data"
+      ],
+      "via": [
+        "dependency:semver"
+      ]
+    },
+    "ovsx": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/ovsx"
+      ],
+      "via": [
+        "dependency:@vscode/vsce",
+        "dependency:follow-redirects",
+        "dependency:semver"
+      ]
+    },
+    "parse-semver": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/parse-semver"
+      ],
+      "via": [
+        "dependency:semver"
+      ]
+    },
+    "parse5": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/parse5"
+      ],
+      "via": [
+        "advisory:1253787:high:>=7.0.0 <8.1.1"
+      ]
+    },
+    "parse5-htmlparser2-tree-adapter": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/parse5-htmlparser2-tree-adapter"
+      ],
+      "via": [
+        "dependency:parse5"
+      ]
+    },
+    "parse5-parser-stream": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/parse5-parser-stream"
+      ],
+      "via": [
+        "dependency:parse5"
+      ]
+    },
+    "prebuild-install": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/prebuild-install"
+      ],
+      "via": [
+        "dependency:node-abi"
+      ]
+    },
+    "qs": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/qs"
+      ],
+      "via": [
+        "advisory:1243687:moderate:>=6.7.0 <=6.16.0"
+      ]
+    },
+    "read-pkg": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/read-pkg"
+      ],
+      "via": [
+        "dependency:normalize-package-data"
+      ]
+    },
+    "schema-utils": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/schema-utils"
+      ],
+      "via": [
+        "dependency:ajv",
+        "dependency:ajv-formats",
+        "dependency:ajv-keywords"
+      ]
+    },
+    "secretlint": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/secretlint"
+      ],
+      "via": [
+        "dependency:@secretlint/formatter",
+        "dependency:@secretlint/node",
+        "dependency:read-pkg"
+      ]
+    },
+    "semver": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/parse-semver/node_modules/semver",
+        "node_modules/semver"
+      ],
+      "via": [
+        "advisory:1253088:moderate:>=7.0.0 <7.8.6",
+        "advisory:1253090:moderate:<5.7.3"
+      ]
+    },
+    "serialize-javascript": {
+      "severity": "low",
+      "nodes": [
+        "node_modules/serialize-javascript"
+      ],
+      "via": [
+        "advisory:1243082:low:<7.1.3"
+      ]
+    },
+    "table": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/table"
+      ],
+      "via": [
+        "dependency:ajv"
+      ]
+    },
+    "terser": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/terser"
+      ],
+      "via": [
+        "advisory:1251040:moderate:>=5.0.0 <5.51.3"
+      ]
+    },
+    "terser-webpack-plugin": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/terser-webpack-plugin"
+      ],
+      "via": [
+        "dependency:schema-utils",
+        "dependency:terser",
+        "dependency:webpack"
+      ]
+    },
+    "ts-loader": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/ts-loader"
+      ],
+      "via": [
+        "dependency:semver",
+        "dependency:webpack"
+      ]
+    },
+    "typed-rest-client": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/typed-rest-client"
+      ],
+      "via": [
+        "dependency:qs"
+      ]
+    },
+    "undici": {
+      "severity": "high",
+      "nodes": [
+        "node_modules/undici"
+      ],
+      "via": [
+        "advisory:1239933:moderate:>=7.28.0 <7.29.1",
+        "advisory:1240036:moderate:>=7.11.0 <7.29.1",
+        "advisory:1240038:low:>=7.0.0 <7.29.1",
+        "advisory:1240041:high:>=7.0.0 <7.29.1",
+        "advisory:1240044:moderate:>=7.15.0 <7.29.1",
+        "advisory:1240046:moderate:>=7.0.0 <7.29.1",
+        "advisory:1240048:low:>=7.1.0 <7.29.1",
+        "advisory:1240050:high:>=7.24.1 <7.29.1",
+        "advisory:1240052:low:>=7.0.0 <7.29.1",
+        "advisory:1240055:moderate:>=7.0.0 <7.29.1",
+        "advisory:1243078:moderate:>=7.0.0 <7.30.1",
+        "advisory:1243081:moderate:>=7.15.0 <7.30.1",
+        "advisory:1243113:high:>=7.18.0 <7.30.1",
+        "advisory:1243473:high:>=7.0.0 <7.30.1",
+        "advisory:1243475:high:>=7.0.0 <7.30.1",
+        "advisory:1243478:high:>=7.0.0 <7.30.1",
+        "advisory:1243481:moderate:>=7.0.0 <7.30.1",
+        "advisory:1243484:moderate:>=7.15.0 <7.30.1"
+      ]
+    },
+    "webpack": {
+      "severity": "moderate",
+      "nodes": [
+        "node_modules/webpack"
+      ],
+      "via": [
+        "dependency:schema-utils",
+        "dependency:terser-webpack-plugin"
+      ]
+    },
+    "webpack-cli": {
+      "severity": "critical",
+      "nodes": [
+        "node_modules/webpack-cli"
+      ],
+      "via": [
+        "dependency:@webpack-cli/configtest",
+        "dependency:@webpack-cli/info",
+        "dependency:@webpack-cli/serve",
+        "dependency:cross-spawn",
+        "dependency:webpack"
+      ]
+    }
+  }
+}
