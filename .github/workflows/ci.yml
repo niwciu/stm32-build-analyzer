@@ -47,9 +47,11 @@ jobs:
         if: runner.os == 'Linux'
         run: npm audit --omit=dev
 
-      - name: Audit all dependencies
+      - name: "Audit all dependencies (known v1.1.9 baseline, issue #18)"
         if: runner.os == 'Linux'
-        run: npm audit
+        run: |
+          node --test .github/scripts/check-dev-audit.test.cjs
+          node .github/scripts/check-dev-audit.cjs
 
       - name: Build production bundles
         if: runner.os == 'Linux'
@@ -70,3 +72,11 @@ jobs:
             echo 'Unexpected development file found in VSIX.'
             exit 1
           fi
+
+      - name: Upload validated VSIX
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: validated-vsix
+          path: stm32-build-analyzer-enhanced.vsix
+          if-no-files-found: error

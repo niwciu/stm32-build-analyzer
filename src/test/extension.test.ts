@@ -14,6 +14,7 @@ import {
 import {
   getToolFilename,
 } from '../process/ToolResolver';
+import { normalizeWatchedFile } from '../utils/watchedFiles';
 import type { BuildArtifactSet } from '../artifacts/BuildArtifactSet';
 
 const GNU_ARM_TEST_TOOLS = [
@@ -131,7 +132,7 @@ suite('Extension', () => {
       assert.deepStrictEqual(analyzedArtifacts?.linkerScriptPaths, [linkerScriptPath]);
       assert.deepStrictEqual(
         [...(provider as any).watcher.selectedPaths].sort(),
-        [mapPath, elfPath, linkerScriptPath].sort()
+        [mapPath, elfPath, linkerScriptPath].map(file => normalizeWatchedFile(file)).sort()
       );
     } finally {
       provider.dispose();
@@ -296,6 +297,34 @@ suite('Extension', () => {
 
       assert.strictEqual(shownData, false);
       assert.strictEqual(shownError, 'objdump failed for test');
+    } finally {
+      provider.dispose();
+      subscriptions.forEach(disposable => disposable.dispose());
+    }
+  });
+
+  test('provider forwards a distinct column-layout key for the resolved MAP and executable pair', async () => {
+    const subscriptions: vscode.Disposable[] = [];
+    const context = { subscriptions } as unknown as vscode.ExtensionContext;
+    const provider = new BuildAnalyzerProvider(
+      context,
+      () => ({ analyze: async () => successResult() })
+    );
+    const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? process.cwd();
+    const map = path.join(root, 'build', 'firmware.map');
+    const elf = path.join(root, 'build', 'firmware.out');
+    let shownKey: string | undefined;
+    (provider as any).resolver = {
+      resolve: async () => ({ map, elf }),
+      resolveToolchainPath: async () => undefined,
+    };
+    (provider as any).renderer = {
+      showAnalysis: (_viewModel: unknown, _folder: string, key: string) => { shownKey = key; },
+      showError: () => undefined,
+    };
+    try {
+      assert.strictEqual(await provider.refresh(), 'success');
+      assert.strictEqual(shownKey, `${path.normalize(map)}\0${path.normalize(elf)}`);
     } finally {
       provider.dispose();
       subscriptions.forEach(disposable => disposable.dispose());

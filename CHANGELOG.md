@@ -25,7 +25,8 @@
   paired with MAP files.
 - Preserve the current extension name, Marketplace identity, command IDs, view
   IDs, and `stm32BuildAnalyzerEnhanced` settings during pre-release testing.
-- Expand automated coverage to 310 extension-host tests plus production and
+- Integrate the v1.1.10 column layout and long symbol-name fixes while preserving structured toolchain analysis outcomes.
+- Expand automated coverage to 315 extension-host tests plus production and
   VSIX packaging checks.
 
 ### Known limitations
@@ -35,6 +36,23 @@
   literal region origins and lengths.
 - Public runtime registration of third-party adapters remains deferred; API v1
   is currently a built-in compatibility boundary.
+
+## [1.1.10] – 2026-12-24
+
+### Fixed
+- Prevent very long demangled symbol names from expanding the table and pushing
+  Address, Size, Used, and Free columns outside the visible analyzer panel.
+- Truncate overflowing symbol names with an ellipsis in both Classic and Table
+  views while preserving the complete name and source location in a tooltip.
+
+### Changed
+- Start with the natural 1.1.9 column arrangement, expand the Name column when
+  content requires it, and cap the complete table at 90% of the available view.
+- Allow every column to be resized in Classic and Table views. Custom widths are
+  stored independently for each build configuration and view, with a control to
+  restore the default arrangement.
+- Add regression coverage for symbol-name truncation and full tooltip content;
+  the extension-host suite now contains 145 tests.
 
 ## [1.1.9] – 2026-09-11
 
