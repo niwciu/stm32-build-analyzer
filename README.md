@@ -53,12 +53,9 @@ This fork removes that dependency, adds broader file handling, and enhances the 
 
 #### Requirements
 
-1. Node.js installed  
-2. npm installed  
-3. `vsce` installed:
-   ```bash
-   npm install -g @vscode/vsce
-   ```
+1. Node.js 24 LTS (24.5 or newer) for the development toolchain. The extension still supports VS Code 1.96 and newer.
+2. npm installed (included with Node.js).
+3. VSCE is installed as a locked development dependency; a global installation is not needed.
 
 #### Build and Install manual
 1. Clone the repository:
@@ -68,7 +65,7 @@ This fork removes that dependency, adds broader file handling, and enhances the 
    ```
 2. Install dependencies:
    ```bash
-   npm install
+   npm ci --ignore-scripts
    ```
 3. Build the .vsix package using vsce:
    ```bash

@@ -2,6 +2,7 @@
 	"compilerOptions": {
 		"module": "ES2020",
 		"target": "ES2020",
+		"types": [],
 		"lib": [
 			"ES2020",
 			"DOM"
