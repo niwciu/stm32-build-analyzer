@@ -1,5 +1,5 @@
 # Changelog
-## [1.1.10] – 2026-10-16
+## [1.1.10] – 2026-12-24
 
 ### Fixed
 - Prevent very long demangled symbol names from expanding the table and pushing
