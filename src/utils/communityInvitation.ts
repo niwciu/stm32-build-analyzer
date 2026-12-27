@@ -1,36 +1,100 @@
 import type { Memento } from 'vscode';
 
-// Stable campaign key, deliberately not tied to the extension version.
+// One campaign across versions, workspaces and analyzer view modes.
 export const COMMUNITY_INVITATION_KEY = 'communityInvitation.universalBuildAnalyzer2026';
 export const COMMUNITY_DISCUSSION_URL =
   'https://github.com/niwciu/stm32-build-analyzer/discussions/26';
-export const COMMUNITY_INVITATION_MESSAGE =
-  'Help make Build Analyzer work with more toolchains. Share a sample build output '
-  + 'and shape the next release. This message will only appear once.';
-export const COMMUNITY_INVITATION_ACTION = 'Join the discussion';
 
 type InvitationState = Pick<Memento, 'get' | 'update'>;
 const pendingInvitations = new WeakSet<InvitationState>();
+const shownInSession = new WeakSet<InvitationState>();
 
-export async function showCommunityInvitationOnce(
-  state: InvitationState,
-  showMessage: (message: string, action: string) => Thenable<string | undefined>,
-  openDiscussion: (url: string) => Thenable<unknown>
-): Promise<void> {
-  if (state.get<boolean>(COMMUNITY_INVITATION_KEY) || pendingInvitations.has(state)) {
-    return;
+export class CommunityInvitation {
+  private active = false;
+  private reserved = false;
+  private marking?: Promise<void>;
+
+  constructor(
+    private readonly state: InvitationState,
+    private readonly openDiscussion: (url: string) => Thenable<unknown>
+  ) {}
+
+  public async showOnce(showBanner: () => Thenable<boolean>): Promise<boolean> {
+    if (
+      this.state.get<boolean>(COMMUNITY_INVITATION_KEY)
+      || pendingInvitations.has(this.state)
+      || shownInSession.has(this.state)
+    ) {
+      return false;
+    }
+
+    // Reserve while the view renders. A second renderer must not offer again.
+    pendingInvitations.add(this.state);
+    this.reserved = true;
+    this.active = true;
+    try {
+      const shown = await showBanner();
+      if (!shown) {
+        this.dispose();
+      }
+      return shown;
+    } catch (error) {
+      this.dispose();
+      throw error;
+    }
   }
 
-  pendingInvitations.add(state);
-  try {
-    // Persist before displaying so closing or ignoring the message is sufficient
-    // to dismiss it permanently, even if VS Code is closed while it is visible.
-    await state.update(COMMUNITY_INVITATION_KEY, true);
-    const selection = await showMessage(COMMUNITY_INVITATION_MESSAGE, COMMUNITY_INVITATION_ACTION);
-    if (selection === COMMUNITY_INVITATION_ACTION) {
-      await openDiscussion(COMMUNITY_DISCUSSION_URL);
+  public rendered(): Promise<void> {
+    // The webview confirms its paint. Record immediately, independent of how
+    // the user later closes the analyzer, switches views or closes VS Code.
+    if (this.marking) {
+      return this.marking;
     }
-  } finally {
-    pendingInvitations.delete(state);
+    if (!this.reserved) {
+      return Promise.resolve();
+    }
+    shownInSession.add(this.state);
+    this.marking = Promise.resolve()
+      .then(() => this.state.update(COMMUNITY_INVITATION_KEY, true))
+      .finally(() => this.releaseReservation());
+    return this.marking;
+  }
+
+  public async dismiss(): Promise<void> {
+    if (!this.active) {
+      return;
+    }
+    // An explicit interaction also proves the banner has been rendered.
+    const marking = this.rendered();
+    this.active = false;
+    await marking;
+  }
+
+  public async join(): Promise<void> {
+    // Accept only an explicit action from a view that received the invitation.
+    // The destination is fixed in the extension; the webview supplies no URL.
+    if (!this.active) {
+      return;
+    }
+    const marking = this.rendered();
+    this.active = false;
+    await marking;
+    await this.openDiscussion(COMMUNITY_DISCUSSION_URL);
+  }
+
+  public dispose(): void {
+    this.active = false;
+    // A view destroyed before its paint acknowledgement has not consumed the
+    // campaign. Once acknowledged, its pending state write can finish normally.
+    if (!this.marking) {
+      this.releaseReservation();
+    }
+  }
+
+  private releaseReservation(): void {
+    if (this.reserved) {
+      this.reserved = false;
+      pendingInvitations.delete(this.state);
+    }
   }
 }

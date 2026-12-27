@@ -73,12 +73,12 @@ jobs:
             exit 1
           fi
 
-      - name: Check packaged community invitation in a real VS Code window
+      - name: Check packaged community banner in a real VS Code window
         if: runner.os == 'Linux'
         run: |
-          if ! command -v import >/dev/null || ! command -v tesseract >/dev/null || ! command -v xdotool >/dev/null; then
+          if ! command -v import >/dev/null || ! command -v xdotool >/dev/null || ! command -v arm-none-eabi-ld >/dev/null; then
             sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends imagemagick tesseract-ocr tesseract-ocr-eng xdotool
+            sudo apt-get install -y --no-install-recommends imagemagick xdotool binutils-arm-none-eabi
           fi
           xvfb-run -a -s '-screen 0 1280x800x24' bash .github/scripts/smoke-community-invitation.sh stm32-build-analyzer-enhanced.vsix invitation-screenshots
 

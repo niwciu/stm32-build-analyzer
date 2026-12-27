@@ -104,6 +104,7 @@ let showSelectedOnly = false;
 let currentConfigurationKey = '';
 let currentColumnLayouts: ColumnLayouts = {};
 let columnLayoutFrame: number | undefined;
+let communityInvitationClosed = false;
 
 function sanitizeColumnWidths(value: unknown): number[] | undefined {
     if (
@@ -1194,6 +1195,24 @@ function showAnalysisStatus(message?: string, level: 'error' | 'warning' = 'erro
 document.addEventListener('DOMContentLoaded', () => {
     vscode.postMessage({ command: 'requestRefresh' });
 
+    const communityBanner = document.getElementById('communityInvitationBanner');
+    const closeCommunityInvitation = (
+        command: 'communityInvitationJoin' | 'communityInvitationDismiss'
+    ): void => {
+        if (!communityBanner || communityBanner.hidden || communityInvitationClosed) {
+            return;
+        }
+        communityInvitationClosed = true;
+        communityBanner.hidden = true;
+        vscode.postMessage({ command });
+    };
+    document.getElementById('communityInvitationJoin')?.addEventListener('click', () => {
+        closeCommunityInvitation('communityInvitationJoin');
+    });
+    document.getElementById('communityInvitationDismiss')?.addEventListener('click', () => {
+        closeCommunityInvitation('communityInvitationDismiss');
+    });
+
     const refreshButton = document.getElementById('refreshButton');
     const refreshPathsButton = document.getElementById('refreshPathsButton');
     const viewSelect = document.getElementById('viewSelect') as HTMLSelectElement | null;
@@ -1332,6 +1351,11 @@ document.addEventListener('DOMContentLoaded', () => {
         new ResizeObserver(() => scheduleColumnLayout(currentView)).observe(scrollContainer);
     }
 
+    // Request the banner only after this real analyzer view has initialized.
+    if (communityBanner) {
+        vscode.postMessage({ command: 'communityInvitationReady' });
+    }
+
     document.addEventListener('click', (e: MouseEvent) => {
         const target = e.target as HTMLElement;
         if (target.closest('table')) {
@@ -1346,6 +1370,27 @@ window.addEventListener('message', (event: MessageEvent) => {
     const message = event.data;
 
     switch (message.command) {
+        case 'showCommunityInvitation': {
+            const banner = document.getElementById('communityInvitationBanner');
+            if (banner?.hidden && !communityInvitationClosed) {
+                banner.hidden = false;
+                // Confirm after the banner has had an opportunity to paint.
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    if (!banner.hidden && !communityInvitationClosed) {
+                        vscode.postMessage({ command: 'communityInvitationRendered' });
+                    }
+                }));
+            }
+            break;
+        }
+        case 'hideCommunityInvitation': {
+            communityInvitationClosed = true;
+            const banner = document.getElementById('communityInvitationBanner');
+            if (banner) {
+                banner.hidden = true;
+            }
+            break;
+        }
         case 'showMapData':
             currentConfigurationKey = typeof message.configurationKey === 'string'
                 ? message.configurationKey

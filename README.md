@@ -17,9 +17,11 @@ along with the toolchain name, version and target architecture.
 
 [Join the discussion](https://github.com/niwciu/stm32-build-analyzer/discussions/26)
 
-Version 1.1.11 introduces a one-time invitation using VS Code's standard
-notification. It is optional and will not reappear after being displayed.
-No project files or telemetry are collected or uploaded automatically.
+Version 1.1.11 introduces a one-time invitation at the top of the Build
+Analyzer view when you first open it. It is optional, can be dismissed with
+its close button, and will not reappear after being displayed. The extension
+will not open the analyzer or a browser automatically. No project files or
+telemetry are collected or uploaded automatically.
 
 ---
 

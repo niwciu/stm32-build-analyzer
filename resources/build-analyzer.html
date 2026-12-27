@@ -17,10 +17,14 @@
       margin: 0;
       padding: 16px;
       height: 100vh;
-      overflow: hidden;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      overflow: auto;
     }
 
     .toolbar {
+      flex-shrink: 0;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -92,6 +96,137 @@
       margin-bottom: 12px;
       font-size: 12px;
       color: var(--vscode-descriptionForeground);
+    }
+
+    /* The invitation belongs to the analyzer, not to the editor or startup. */
+    .community-banner {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr) auto auto;
+      align-items: center;
+      flex-shrink: 0;
+      gap: 13px;
+      box-sizing: border-box;
+      min-height: 98px;
+      width: 100%;
+      padding: 13px 15px;
+      margin-bottom: 16px;
+      border: 1px solid var(--vscode-editorWidget-border);
+      border-color: color-mix(in srgb, var(--vscode-editorWidget-border) 55%, var(--vscode-editorInfo-foreground, var(--vscode-focusBorder)) 45%);
+      border-left: 3px solid var(--vscode-editorInfo-foreground, var(--vscode-focusBorder));
+      border-radius: 4px;
+      background: var(--vscode-editorWidget-background);
+      background: color-mix(in srgb, var(--vscode-editor-background) 90%, var(--vscode-editorInfo-foreground, var(--vscode-focusBorder)) 10%);
+    }
+
+    .community-banner[hidden] {
+      display: none;
+    }
+
+    .community-info-icon {
+      display: grid;
+      place-items: center;
+      align-self: start;
+      width: 20px;
+      height: 20px;
+      box-sizing: border-box;
+      margin-top: 3px;
+      color: var(--vscode-editorInfo-foreground, var(--vscode-focusBorder));
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .community-copy {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+
+    .community-copy h2 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.35;
+      color: var(--vscode-editor-foreground);
+    }
+
+    .community-copy p {
+      margin: 5px 0 3px;
+      color: var(--vscode-editor-foreground);
+      font-size: 13px;
+    }
+
+    .community-once {
+      color: var(--vscode-descriptionForeground);
+      font-size: 12px;
+    }
+
+    .community-action {
+      color: var(--vscode-button-foreground);
+      background: var(--vscode-button-background);
+      border: 1px solid var(--vscode-button-border, transparent);
+      border-radius: 3px;
+      padding: 8px 14px;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .community-action:hover {
+      background: var(--vscode-button-hoverBackground);
+    }
+
+    .community-close {
+      align-self: start;
+      color: var(--vscode-editor-foreground);
+      background: transparent;
+      border: 0;
+      border-radius: 3px;
+      padding: 2px 6px;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .community-close:hover {
+      background: var(--vscode-toolbar-hoverBackground, var(--vscode-button-secondaryHoverBackground));
+    }
+
+    .community-action:focus-visible,
+    .community-close:focus-visible {
+      outline: 1px solid var(--vscode-focusBorder);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 680px) {
+      .community-banner {
+        grid-template-columns: 20px minmax(0, 1fr) auto;
+      }
+
+      .community-action {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: start;
+      }
+
+      .community-close {
+        grid-column: 3;
+        grid-row: 1;
+      }
+    }
+
+    @media (max-height: 320px) {
+      .community-banner {
+        min-height: 0;
+        padding: 8px 12px;
+        margin-bottom: 8px;
+      }
+    }
+
+    #scroll-container {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
     }
 
     .analysis-status {
@@ -539,6 +674,17 @@
   </style>
 </head>
 <body>
+  <section id="communityInvitationBanner" class="community-banner" role="region" aria-labelledby="communityInvitationTitle" aria-describedby="communityInvitationDescription communityInvitationOnce" hidden>
+    <span class="community-info-icon" aria-hidden="true">i</span>
+    <div class="community-copy">
+      <h2 id="communityInvitationTitle">Help shape the universal Build Analyzer</h2>
+      <p id="communityInvitationDescription">We're extending support beyond STM32 and GNU. Share a non-confidential build output from your toolchain.</p>
+      <span id="communityInvitationOnce" class="community-once">This invitation will only appear once.</span>
+    </div>
+    <button id="communityInvitationJoin" class="community-action" type="button">Join the discussion</button>
+    <button id="communityInvitationDismiss" class="community-close" type="button" aria-label="Dismiss invitation" title="Dismiss invitation">×</button>
+  </section>
+
   <div class="toolbar">
     <button id="refreshButton">Refresh Analyze</button>
     <button id="refreshPathsButton">Change Build Folder</button>
@@ -555,7 +701,7 @@
     <span id="searchMatchCount"></span>
   </div>
 
-  <div id="scroll-container" style="height: 100%; overflow-y: auto;">
+  <div id="scroll-container">
     <div id="analysisStatus" class="analysis-status is-hidden" role="alert"></div>
     <div class="current-build-folder">
       <strong>Current Build Folder:</strong>

@@ -3,10 +3,10 @@
 
 ### Added
 - One-time, optional [community invitation](https://github.com/niwciu/stm32-build-analyzer/discussions/26) to help shape the universal Build Analyzer and provide non-confidential samples for additional toolchains.
-- Use VS Code’s non-modal notification, remember its display across workspaces, and open the discussion only when the user chooses the action.
+- Show the invitation as a dismissible banner at the top of the Build Analyzer view on its first use, in both Classic and Table views. Remember its display across workspaces and open the discussion only when the user chooses the action.
 
 ### Changed
-- Defer analyzer initialization until a command or the analyzer view is used; startup activation for the invitation does not run build discovery or native tools.
+- Keep extension activation on demand; the invitation does not open the analyzer or a browser automatically. Maintain a scrollable analyzer area below the banner.
 - No changes to the supported toolchains, parser or analyzer views; no changes to project data collection.
 
 ## [1.1.10] – 2026-12-24
