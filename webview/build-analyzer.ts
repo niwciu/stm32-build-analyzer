@@ -104,7 +104,8 @@ let showSelectedOnly = false;
 let currentConfigurationKey = '';
 let currentColumnLayouts: ColumnLayouts = {};
 let columnLayoutFrame: number | undefined;
-let communityInvitationClosed = false;
+let communityInvitationOfferId: string | undefined;
+const closedCommunityOffers = new Set<string>();
 
 function sanitizeColumnWidths(value: unknown): number[] | undefined {
     if (
@@ -1199,12 +1200,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeCommunityInvitation = (
         command: 'communityInvitationJoin' | 'communityInvitationDismiss'
     ): void => {
-        if (!communityBanner || communityBanner.hidden || communityInvitationClosed) {
+        const offerId = communityInvitationOfferId;
+        if (!communityBanner || communityBanner.hidden || !offerId || closedCommunityOffers.has(offerId)) {
             return;
         }
-        communityInvitationClosed = true;
+        closedCommunityOffers.add(offerId);
         communityBanner.hidden = true;
-        vscode.postMessage({ command });
+        vscode.postMessage({ command, offerId });
     };
     document.getElementById('communityInvitationJoin')?.addEventListener('click', () => {
         closeCommunityInvitation('communityInvitationJoin');
@@ -1372,22 +1374,35 @@ window.addEventListener('message', (event: MessageEvent) => {
     switch (message.command) {
         case 'showCommunityInvitation': {
             const banner = document.getElementById('communityInvitationBanner');
-            if (banner?.hidden && !communityInvitationClosed) {
+            const offerId = message.offerId;
+            if (banner && typeof offerId === 'string' && !closedCommunityOffers.has(offerId)) {
+                if (communityInvitationOfferId === offerId && !banner.hidden) {
+                    break;
+                }
+                communityInvitationOfferId = offerId;
                 banner.hidden = false;
                 // Confirm after the banner has had an opportunity to paint.
-                requestAnimationFrame(() => requestAnimationFrame(() => {
-                    if (!banner.hidden && !communityInvitationClosed) {
-                        vscode.postMessage({ command: 'communityInvitationRendered' });
+                requestAnimationFrame(() => {
+                    if (communityInvitationOfferId !== offerId || banner.hidden || closedCommunityOffers.has(offerId)) {
+                        return;
                     }
-                }));
+                    // A frame containing this visible offer has been scheduled.
+                    // Preserve its ACK if the panel closes before the next frame.
+                    requestAnimationFrame(() => {
+                        vscode.postMessage({ command: 'communityInvitationRendered', offerId });
+                    });
+                });
             }
             break;
         }
         case 'hideCommunityInvitation': {
-            communityInvitationClosed = true;
+            const offerId = message.offerId;
             const banner = document.getElementById('communityInvitationBanner');
-            if (banner) {
-                banner.hidden = true;
+            if (banner && typeof offerId === 'string') {
+                closedCommunityOffers.add(offerId);
+                if (communityInvitationOfferId === offerId) {
+                    banner.hidden = true;
+                }
             }
             break;
         }

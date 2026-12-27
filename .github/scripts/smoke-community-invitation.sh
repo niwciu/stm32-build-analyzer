@@ -189,7 +189,7 @@ capture() {
 check_state() {
   # Wait for the acknowledged render to be flushed to the editor's persistent storage.
   python3 - "$1/User/globalStorage/state.vscdb" <<'PY'
-import json, os, sqlite3, sys, time
+import json, os, pathlib, sqlite3, sys, time
 for _ in range(25):
     try:
         if os.path.exists(sys.argv[1]):
@@ -198,8 +198,10 @@ for _ in range(25):
                     "niwciu.stm32-build-analyzer-enhanced",
                 )).fetchone()
             if row and json.loads(row[0]).get("communityInvitation.universalBuildAnalyzer2026") is True:
-                print("The confirmed render was persisted.")
-                break
+                directory = pathlib.Path(sys.argv[1]).parent / 'niwciu.stm32-build-analyzer-enhanced'
+                if (directory / 'community-invitation-2026.seen').is_file() and not (directory / 'community-invitation-2026.claim').exists():
+                    print("The confirmed render and the cross-window marker were persisted.")
+                    break
     except (sqlite3.Error, ValueError):
         pass
     time.sleep(.4)

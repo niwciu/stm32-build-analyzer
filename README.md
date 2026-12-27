@@ -19,7 +19,10 @@ along with the toolchain name, version and target architecture.
 
 Version 1.1.11 introduces a one-time invitation at the top of the Build
 Analyzer view when you first open it. It is optional, can be dismissed with
-its close button, and will not reappear after being displayed. The extension
+its close button, and will not reappear after being displayed in the same file-backed VS Code
+profile (including another window using that storage). An unavailable or
+abandoned reservation suppresses the optional banner rather than repeating
+it; independent profiles and installations have independent state. The extension
 will not open the analyzer or a browser automatically. No project files or
 telemetry are collected or uploaded automatically.
 
