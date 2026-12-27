@@ -7,11 +7,11 @@ import { LlvmToolPairResolver } from '../process/ToolResolver';
 import { LlvmAdapter } from '../toolchains/llvm/LlvmAdapter';
 import type { ToolRunResult } from '../process/ToolRunner';
 
-const configured = path.resolve('configured-toolchain');
-const firstPath = path.resolve('first-path');
-const secondPath = path.resolve('second-path');
+const configured = path.posix.join('/', 'configured-toolchain');
+const firstPath = path.posix.join('/', 'first-path');
+const secondPath = path.posix.join('/', 'second-path');
 const exes = (directory: string, names: string[], extension = '') =>
-  names.map(name => path.join(directory, name + extension));
+  names.map(name => path.posix.join(directory, name + extension));
 
 suite('ST LLVM tool pair resolution', () => {
   function resolver(
@@ -26,12 +26,12 @@ suite('ST LLVM tool pair resolution', () => {
       ...exes(firstPath, ['llvm-objdump', 'llvm-nm']),
     ]);
     assert.deepStrictEqual(tools.resolve('llvm-objdump'), {
-      command: path.join(configured, 'starm-objdump'),
+      command: path.posix.join(configured, 'starm-objdump'),
       toolName: 'starm-objdump',
-      configuredCandidate: path.join(configured, 'starm-objdump'),
+      configuredCandidate: path.posix.join(configured, 'starm-objdump'),
       source: 'configured-directory',
     });
-    assert.strictEqual(tools.resolve('llvm-nm').command, path.join(configured, 'starm-nm'));
+    assert.strictEqual(tools.resolve('llvm-nm').command, path.posix.join(configured, 'starm-nm'));
   });
 
   test('retains the configured generic pair when ST also exists on PATH', () => {
@@ -40,7 +40,7 @@ suite('ST LLVM tool pair resolution', () => {
       ...exes(firstPath, ['starm-objdump', 'starm-nm']),
     ]);
     assert.strictEqual(tools.resolve('llvm-objdump').toolName, 'llvm-objdump');
-    assert.strictEqual(tools.resolve('llvm-nm').command, path.join(configured, 'llvm-nm'));
+    assert.strictEqual(tools.resolve('llvm-nm').command, path.posix.join(configured, 'llvm-nm'));
   });
 
   test('uses a complete PATH pair rather than mixing configured and PATH tools', () => {
@@ -49,8 +49,8 @@ suite('ST LLVM tool pair resolution', () => {
       ...exes(firstPath, ['llvm-nm']),
       ...exes(secondPath, ['starm-objdump', 'starm-nm']),
     ]);
-    assert.strictEqual(tools.resolve('llvm-objdump').command, path.join(secondPath, 'starm-objdump'));
-    assert.strictEqual(tools.resolve('llvm-nm').command, path.join(secondPath, 'starm-nm'));
+    assert.strictEqual(tools.resolve('llvm-objdump').command, path.posix.join(secondPath, 'starm-objdump'));
+    assert.strictEqual(tools.resolve('llvm-nm').command, path.posix.join(secondPath, 'starm-nm'));
     assert.strictEqual(tools.resolve('llvm-nm').source, 'path');
   });
 
@@ -59,9 +59,9 @@ suite('ST LLVM tool pair resolution', () => {
       ...exes(configured, ['starm-objdump', 'llvm-nm']),
       ...exes(firstPath, ['starm-nm']),
     ]);
-    assert.strictEqual(tools.resolve('llvm-objdump').command, path.join(configured, 'starm-objdump'));
+    assert.strictEqual(tools.resolve('llvm-objdump').command, path.posix.join(configured, 'starm-objdump'));
     // Absolute command will fail with ENOENT, not use another installation's nm.
-    assert.strictEqual(tools.resolve('llvm-nm').command, path.join(configured, 'starm-nm'));
+    assert.strictEqual(tools.resolve('llvm-nm').command, path.posix.join(configured, 'starm-nm'));
     assert.strictEqual(tools.resolve('llvm-nm').toolName, 'starm-nm');
   });
 
@@ -70,17 +70,35 @@ suite('ST LLVM tool pair resolution', () => {
       ...exes(firstPath, ['starm-objdump', 'starm-nm']),
       ...exes(secondPath, ['llvm-objdump', 'llvm-nm']),
     ], '');
-    assert.strictEqual(tools.resolve('llvm-objdump').command, path.join(firstPath, 'starm-objdump'));
-    assert.strictEqual(tools.resolve('llvm-nm').command, path.join(firstPath, 'starm-nm'));
+    assert.strictEqual(tools.resolve('llvm-objdump').command, path.posix.join(firstPath, 'starm-objdump'));
+    assert.strictEqual(tools.resolve('llvm-nm').command, path.posix.join(firstPath, 'starm-nm'));
+  });
+
+  test('prefers the configured Windows directory even when another pair is on PATH', () => {
+    const winConfigured = path.win32.join('D:\\', 'ST tools', 'bin');
+    const winPath = path.win32.join('C:\\', 'LLVM tools', 'bin');
+    const nativeFiles = ['starm-objdump.exe', 'starm-nm.exe']
+      .map(name => path.win32.join(winConfigured, name));
+    const genericFiles = ['llvm-objdump.exe', 'llvm-nm.exe']
+      .map(name => path.win32.join(winPath, name));
+    const tools = new LlvmToolPairResolver(
+      winConfigured, 'win32', winPath,
+      value => [...nativeFiles, ...genericFiles].includes(value)
+    );
+    assert.strictEqual(tools.resolve('llvm-objdump').command, nativeFiles[0]);
+    assert.strictEqual(tools.resolve('llvm-nm').configuredCandidate, nativeFiles[1]);
   });
 
   test('checks .exe names and semicolon PATH separation on Windows', () => {
-    const files = exes(secondPath, ['starm-objdump', 'starm-nm'], '.exe');
+    const winFirst = path.win32.join('C:\\', 'GNU tools', 'bin');
+    const winSecond = path.win32.join('D:\\', 'ST tools', 'bin');
+    const files = ['starm-objdump.exe', 'starm-nm.exe']
+      .map(name => path.win32.join(winSecond, name));
     const tools = new LlvmToolPairResolver(
-      '', 'win32', `${firstPath};"${secondPath}"`, value => files.includes(value)
+      '', 'win32', `${winFirst};"${winSecond}"`, value => files.includes(value)
     );
-    assert.strictEqual(tools.resolve('llvm-objdump').command, path.join(secondPath, 'starm-objdump.exe'));
-    assert.strictEqual(tools.resolve('llvm-nm').command, path.join(secondPath, 'starm-nm.exe'));
+    assert.strictEqual(tools.resolve('llvm-objdump').command, files[0]);
+    assert.strictEqual(tools.resolve('llvm-nm').command, files[1]);
   });
 });
 

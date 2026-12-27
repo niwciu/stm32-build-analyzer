@@ -81,17 +81,21 @@ export class LlvmToolPairResolver implements ToolResolver {
     return this.selected[tool];
   }
 
+  private get paths(): typeof path.posix {
+    return this.platform === 'win32' ? path.win32 : path.posix;
+  }
+
   private selectPair(): Readonly<Record<string, ToolResolution>> {
     // Configured directory takes precedence over every PATH entry. Skip empty
     // entries so that an empty component cannot implicitly search the workspace.
     const directories = [
       ...(this.configuredDirectory ? [{
-        directory: path.resolve(this.configuredDirectory),
+        directory: this.paths.resolve(this.configuredDirectory),
         source: 'configured-directory' as const,
       }] : []),
-      ...this.searchPath.split(this.platform === 'win32' ? ';' : ':')
+      ...this.searchPath.split(this.paths.delimiter)
         .map(directory => directory.replace(/^"|"$/g, ''))
-        .filter(directory => directory && path.isAbsolute(directory))
+        .filter(directory => directory && this.paths.isAbsolute(directory))
         .map(directory => ({ directory, source: 'path' as const })),
     ];
     const families = ['llvm', 'starm'] as const;
@@ -99,8 +103,8 @@ export class LlvmToolPairResolver implements ToolResolver {
       families.map(family => {
         const objdump = `${family}-objdump`;
         const nm = `${family}-nm`;
-        const objdumpPath = path.join(directory, getToolFilename(objdump, this.platform));
-        const nmPath = path.join(directory, getToolFilename(nm, this.platform));
+        const objdumpPath = this.paths.join(directory, getToolFilename(objdump, this.platform));
+        const nmPath = this.paths.join(directory, getToolFilename(nm, this.platform));
         return {
           directory, source, objdump, nm, objdumpPath, nmPath,
           hasObjdump: this.pathExists(objdumpPath),
@@ -116,12 +120,12 @@ export class LlvmToolPairResolver implements ToolResolver {
     if (!selected) {
       // Neither tool was found. Report a missing executable, without deferring
       // independently to the shell's PATH lookup (which could mix families).
-      const directory = directories[0]?.directory ?? path.parse(path.resolve('.')).root;
+      const directory = directories[0]?.directory ?? this.paths.parse(this.paths.resolve('.')).root;
       const source = directories[0]?.source ?? 'path';
       return this.resolutions(
         'llvm-objdump', 'llvm-nm',
-        path.join(directory, getToolFilename('llvm-objdump', this.platform)),
-        path.join(directory, getToolFilename('llvm-nm', this.platform)),
+        this.paths.join(directory, getToolFilename('llvm-objdump', this.platform)),
+        this.paths.join(directory, getToolFilename('llvm-nm', this.platform)),
         source
       );
     }
@@ -142,7 +146,7 @@ export class LlvmToolPairResolver implements ToolResolver {
       toolName: name,
       source,
       ...(this.configuredDirectory ? {
-        configuredCandidate: path.join(
+        configuredCandidate: this.paths.join(
           this.configuredDirectory, getToolFilename(name, this.platform)
         ),
       } : {}),
