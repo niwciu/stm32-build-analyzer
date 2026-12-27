@@ -14,7 +14,18 @@ behavior and reviewed branch proposals. They are not new approvals.
 | BA-007 | Historical proposal: independent stable patch with a standard dismissible startup notification, campaign persistence and explicit click for navigation. | Superseded by BA-010 after maintainer review; not released. Historical notification [CI #52092668128](https://github.com/niwciu/stm32-build-analyzer/actions/runs/52092668128), [Discussion #26](https://github.com/niwciu/stm32-build-analyzer/discussions/26), [#27](https://github.com/niwciu/stm32-build-analyzer/pull/27). |
 | BA-008 | Native tools must respect trusted workspace rules, bounded execution, explicit path/pair selection, and actionable diagnostics. Failed or incomplete analysis must not look like valid zero usage. | [README](../../README.md), [changelog](../../CHANGELOG.md). Existing stable behavior. |
 | BA-009 | Real fixtures need source, toolchain/version, generation and provenance/redistribution record; distribute no vendor tools. Test output is not an official release. | [#25](https://github.com/niwciu/stm32-build-analyzer/pull/25), [release procedure](../../.github/RELEASE.md). |
-| BA-010 | Keep the community invite as an independent stable patch, but place the one-time accessible banner inside the actual analyzer view (Classic and Table). Persist campaign state after a valid first-render acknowledgement, coordinate concurrent windows to avoid duplicate offers, disregard stale acknowledgements and preserve explicit Join intent if persistence fails. Never activate on startup, open the panel automatically, open external links without an explicit click, collect telemetry or upload data automatically. This avoids disrupting unrelated VS Code work. | Supersedes BA-007. Draft [#27](https://github.com/niwciu/stm32-build-analyzer/pull/27), banner design approved; review corrections implemented at `9ecee784`, final verification and release approval pending; not released. |
+| BA-010 | Keep the community invite as an independent stable patch, but place the one-time accessible banner inside the actual analyzer view (Classic and Table). Persist the campaign state after a valid first-render acknowledgement with a local, exclusive file claim and atomic seen marker plus extension global state. Coordinate concurrent windows that share the same profile storage, disregard stale acknowledgements and preserve explicit Join intent if persistence fails. Never activate on startup, open the panel automatically, open external links without an explicit click, collect telemetry or upload data automatically. This avoids disrupting unrelated VS Code work. | Supersedes BA-007. Draft [#27](https://github.com/niwciu/stm32-build-analyzer/pull/27), banner design approved; reviewed final head `baff61a2`, [CI #52097605739](https://github.com/niwciu/stm32-build-analyzer/actions/runs/52097605739) passed and independent review accepted with no blockers. Merge/release approval pending; not released. |
+
+**BA-010 applicability:** single display is coordinated within a common file-backed VS Code
+profile, not across different profiles, separate installations or devices. The
+storage path must be absolute and file-backed; an authority-free native-desktop
+`vscode-userdata` URI is accepted only when local (not remote). Skip the optional
+banner if atomic coordination is unavailable. An abandoned claim after a crash
+or failed marker rename is intentionally not expired, preventing repeat offers
+at the cost of a possible skipped invitation. The user can still follow an
+explicitly clicked Join link after storage failure. Real smoke coverage is for
+the tested desktop host; do not infer support for every remote or virtualized
+environment.
 
 When changing a durable decision, append the new decision/date, reason,
 trade-off, evidence and the superseded ID. Record unresolved product and

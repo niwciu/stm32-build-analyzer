@@ -62,7 +62,15 @@ unsupported/partial. For the one-time invite banner, verify the installed
 VSIX in a real VS Code profile with an actual analyzer view (Classic and
 Table), light/dark theme, explicit dismissal, ordinary panel closure and
 restart, click-only external navigation, and no startup activation or
-automatic panel opening. These gates do not authorize a release.
+automatic panel opening. Check small-panel visibility before/after maximize,
+exclusive claim/seen-marker behavior across windows sharing the same file-backed
+profile, extension global-state persistence, stale acknowledgements and storage
+failure behavior. An abandoned claim after a crash or unsupported/uncoordinated
+storage must fail closed (skip the optional invite). A storage failure must not
+suppress a deliberate Join action from an active offer. Do not equate distinct
+profiles or devices with the tested shared-profile scope. See the [final smoke and CI evidence](https://github.com/niwciu/stm32-build-analyzer/actions/runs/52097605739)
+for the actual Linux desktop check, and Windows extension-host tests. These
+gates do not authorize a release.
 
 ## Release gate
 
