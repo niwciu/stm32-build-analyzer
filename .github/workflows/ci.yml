@@ -76,9 +76,9 @@ jobs:
       - name: Check packaged community invitation in a real VS Code window
         if: runner.os == 'Linux'
         run: |
-          if ! command -v import >/dev/null || ! command -v tesseract >/dev/null; then
+          if ! command -v import >/dev/null || ! command -v tesseract >/dev/null || ! command -v xdotool >/dev/null; then
             sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends imagemagick tesseract-ocr tesseract-ocr-eng
+            sudo apt-get install -y --no-install-recommends imagemagick tesseract-ocr tesseract-ocr-eng xdotool
           fi
           xvfb-run -a -s '-screen 0 1280x800x24' bash .github/scripts/smoke-community-invitation.sh stm32-build-analyzer-enhanced.vsix invitation-screenshots
 
@@ -87,7 +87,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: community-invitation-screenshots
-          path: invitation-screenshots/*.png
+          path: invitation-screenshots/**/*.png
           if-no-files-found: warn
 
       - name: Upload validated VSIX
