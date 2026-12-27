@@ -8,6 +8,21 @@
 
 ---
 
+## Help shape the universal Build Analyzer
+
+The next major version aims to support more toolchains and MCU families, with
+real build outputs used to verify parser compatibility. If you have a
+non-confidential MAP/ELF sample (or equivalent build output), please share it
+along with the toolchain name, version and target architecture.
+
+[Join the discussion](https://github.com/niwciu/stm32-build-analyzer/discussions/26)
+
+Version 1.1.11 introduces a one-time invitation using VS Code's standard
+notification. It is optional and will not reappear after being displayed.
+No project files or telemetry are collected or uploaded automatically.
+
+---
+
 ## ❓ Why This Fork?
 
 The original version was depandet with cmake-tool extension.  
