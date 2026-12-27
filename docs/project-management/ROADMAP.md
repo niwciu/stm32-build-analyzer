@@ -6,11 +6,7 @@ execution state is in [STATUS.md](STATUS.md).
 
 ## Stable lane (1.1.x)
 
-1. Review [PR #27](https://github.com/niwciu/stm32-build-analyzer/pull/27): the community invite is a small,
-   independent stable patch from v1.1.10, separate from 1.2.0. Validate the in-view
-   banner in a clean profile, no repeat across reload or restart, and explicit
-   link click; no automatic startup activation.
-   Follow the [release procedure](../../.github/RELEASE.md).
+1. Complete: [PR #27](https://github.com/niwciu/stm32-build-analyzer/pull/27) delivered the independent one-time community banner in [v1.1.11](https://github.com/niwciu/stm32-build-analyzer/releases/tag/v1.1.11). Public channels and exact SHA-256 verified; master synchronized to develop. Monitor [#26](https://github.com/niwciu/stm32-build-analyzer/discussions/26) for feedback. Follow the [release procedure](../../.github/RELEASE.md) for subsequent releases.
 2. Review [#17 and #18 / PR #23](https://github.com/niwciu/stm32-build-analyzer/pull/23) after tester feedback.
    Preserve current Classic/Table behavior and verified accurate file/region
    reporting. Restore strict full audit on integrated branches; do not silently
@@ -32,8 +28,7 @@ their development branch rather than copying all their milestones here.
   with the adapter pipeline; run combined regression, build and audit gates.
 - Evaluate file attribution per adapter. Unknown/unattributed quantities must
   remain explicit; do not reuse GNU-only attribution assumptions blindly.
-- Address stand-alone MAP flow ([#13](https://github.com/niwciu/stm32-build-analyzer/issues/13)) as separate capability-aware
-  discovery, validation and UI work, with actual representative linker artifacts.
+- Assess capability-aware MAP-only discovery, validation and UI with representative linker artifacts as part of the universal analyzer. Standalone [#13](https://github.com/niwciu/stm32-build-analyzer/issues/13) was closed as not planned; collect IAR examples through [#26](https://github.com/niwciu/stm32-build-analyzer/discussions/26). IAR support remains unreleased.
 - Expand lawful representative fixtures and accurate per-format support matrix.
   Do not advertise arbitrary architectures or version coverage.
 - Apply the [1.2.0 pre-release checklist](https://github.com/niwciu/stm32-build-analyzer/blob/feature/multi_toolchain/docs/pre-release-checklist-v1.2.0.md);
