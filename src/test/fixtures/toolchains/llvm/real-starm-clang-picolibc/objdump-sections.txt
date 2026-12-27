@@ -1,0 +1,25 @@
+
+picolibc/firmware.elf:	file format elf32-littlearm
+
+Sections:
+Idx Name               Size     VMA      LMA      Type
+  0                    00000000 00000000 00000000 
+  1 .isr_vector        00000008 08000000 08000000 DATA
+  2 .text              0000009c 08000008 08000008 TEXT
+  3 .ARM.exidx         00000010 080000a4 080000a4 DATA
+  4 .data              00000004 20000000 080000b4 DATA
+  5 .bss               00000020 20000004 20000004 BSS
+  6 .debug_abbrev      000000d3 00000000 00000000 DEBUG
+  7 .debug_info        000000df 00000000 00000000 DEBUG
+  8 .debug_rnglists    00000018 00000000 00000000 DEBUG
+  9 .debug_str_offsets 00000044 00000000 00000000 DEBUG
+ 10 .debug_str         000000ea 00000000 00000000 DEBUG
+ 11 .debug_addr        00000024 00000000 00000000 DEBUG
+ 12 .comment           00000092 00000000 00000000 
+ 13 .ARM.attributes    00000049 00000000 00000000 
+ 14 .debug_frame       00000044 00000000 00000000 DEBUG
+ 15 .debug_line        000000e5 00000000 00000000 DEBUG
+ 16 .debug_line_str    00000082 00000000 00000000 DEBUG
+ 17 .symtab            000000f0 00000000 00000000 
+ 18 .shstrtab          000000d9 00000000 00000000 
+ 19 .strtab            00000083 00000000 00000000 

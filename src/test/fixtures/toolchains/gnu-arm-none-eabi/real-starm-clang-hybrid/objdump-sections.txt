@@ -1,0 +1,37 @@
+
+hybrid/firmware.elf:     file format elf32-littlearm
+
+Sections:
+Idx Name          Size      VMA       LMA       File off  Algn
+  0 .isr_vector   00000008  08000000  08000000  00001000  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  1 .text         0000009c  08000008  08000008  00001008  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE
+  2 .ARM.exidx    00000008  080000a4  080000a4  000010a4  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  3 .data         00000004  20000000  080000ac  00002000  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+  4 .bss          00000020  20000004  080000b0  00002004  2**2
+                  ALLOC
+  5 .debug_abbrev 000000d3  00000000  00000000  00002004  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+  6 .debug_info   000000df  00000000  00000000  000020d7  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+  7 .debug_rnglists 00000018  00000000  00000000  000021b6  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+  8 .debug_str_offsets 00000044  00000000  00000000  000021ce  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+  9 .debug_str    000000ea  00000000  00000000  00002212  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 10 .debug_addr   00000024  00000000  00000000  000022fc  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 11 .comment      00000054  00000000  00000000  00002320  2**0
+                  CONTENTS, READONLY
+ 12 .ARM.attributes 00000043  00000000  00000000  00002374  2**0
+                  CONTENTS, READONLY
+ 13 .debug_frame  00000044  00000000  00000000  000023b8  2**2
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 14 .debug_line   000000e5  00000000  00000000  000023fc  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 15 .debug_line_str 00000082  00000000  00000000  000024e1  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS

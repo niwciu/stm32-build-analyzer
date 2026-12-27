@@ -20,6 +20,7 @@ interface ExpectedAnalysisFixture {
 const gnuArmAnalysisFixtures = loadToolchainFixtures().filter(candidate =>
   candidate.manifest.toolchain === 'gnu-arm-none-eabi'
   && candidate.manifest.kind === 'analysis'
+  && !candidate.manifest.id.startsWith('starm-clang-')
 );
 const fixture = gnuArmAnalysisFixtures.find(candidate =>
   candidate.manifest.id === 'gnu-arm-synthetic-minimal'

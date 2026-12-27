@@ -1,0 +1,49 @@
++ starm-clang -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard --gcc-toolchain=/tmp/starm-analyzer-probe/bundles/gnu-tools-for-stm32/15.3.1+st.1 --multi-lib-config=/tmp/starm-analyzer-probe/bundles/st-arm-clang/23.1.0+st.1/multilib.gnu_tools_for_stm32.yaml -g -O0 -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -c main.c -o hybrid/main.o
++ starm-clang -v -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard --gcc-toolchain=/tmp/starm-analyzer-probe/bundles/gnu-tools-for-stm32/15.3.1+st.1 --multi-lib-config=/tmp/starm-analyzer-probe/bundles/st-arm-clang/23.1.0+st.1/multilib.gnu_tools_for_stm32.yaml -fuse-ld=/tmp/starm-analyzer-probe/bundles/gnu-tools-for-stm32/15.3.1+st.1/bin/arm-none-eabi-ld -nostdlib -T linker.ld -Wl,-Map,hybrid/firmware.map -Wl,--gc-sections hybrid/main.o -o hybrid/firmware.elf
+STMicroelectronics Arm Clang Toolchain -- clang version 23.1.0 [rel1.20261005-1307]
+Target: arm-st-none-eabi
+Thread model: posix
+InstalledDir: /tmp/starm-analyzer-probe/bundles/st-arm-clang/23.1.0+st.1/bin
+Found candidate GCC installation: /tmp/starm-analyzer-probe/bundles/gnu-tools-for-stm32/15.3.1+st.1/lib/gcc/arm-none-eabi/15.3.1
+Selected GCC installation: /tmp/starm-analyzer-probe/bundles/gnu-tools-for-stm32/15.3.1+st.1/lib/gcc/arm-none-eabi/15.3.1
+Candidate multilib: .;@-target=armv4t-st-none-eabi@mfloat-abi=soft
+Candidate multilib: thumb/nofp;@-target=thumbv4t-st-none-eabi@mfloat-abi=soft
+Candidate multilib: arm/v5te/softfp;@-target=armv5te-st-none-eabi@mfloat-abi=softfp@mfpu=vfpv2
+Candidate multilib: arm/v5te/hard;@-target=armv5te-st-none-eabi@mfloat-abi=hard@mfpu=vfpv2
+Candidate multilib: thumb/v6-m/nofp;@-target=thumbv6m-st-none-eabi@mfloat-abi=soft
+Candidate multilib: thumb/v7/nofp;@-target=thumbv7-st-none-eabi@mfloat-abi=soft
+Candidate multilib: thumb/v7+fp/softfp;@-target=thumbv7-st-none-eabi@mfloat-abi=softfp@mfpu=vfpv3-d16
+Candidate multilib: thumb/v7+fp/hard;@-target=thumbv7-st-none-eabihf@mfloat-abi=hard@mfpu=vfpv3-d16
+Candidate multilib: thumb/v7-a/nofp;@-target=armv7-st-none-eabi@mfloat-abi=soft
+Candidate multilib: thumb/v7-a+fp/softfp;@-target=armv7-st-none-eabi@mfloat-abi=softfp@mfpu=vfpv3-d16
+Candidate multilib: thumb/v7-a+fp/hard;@-target=armv7-st-none-eabihf@mfloat-abi=hard@mfpu=vfpv3-d16
+Candidate multilib: thumb/v7-a+simd/softfp;@-target=armv7-st-none-eabi@mfloat-abi=softfp@mfpu=neon
+Candidate multilib: thumb/v7-a+simd/hard;@-target=armv7-st-none-eabihf@mfloat-abi=hard@mfpu=neon
+Candidate multilib: thumb/v7-m/nofp;@-target=thumbv7m-st-none-eabi@mfloat-abi=soft
+Candidate multilib: thumb/v7-r+fp.sp/softfp;@-target=armv7r-st-none-eabi@mfloat-abi=softfp@mfpu=vfpv3xd-fp16
+Candidate multilib: thumb/v7-r+fp.sp/hard;@-target=armv7r-st-none-eabihf@mfloat-abi=hard@mfpu=vfpv3xd-fp16
+Candidate multilib: thumb/v7e-m/nofp;@-target=thumbv7em-st-none-eabi@mfloat-abi=soft
+Candidate multilib: thumb/v7e-m+fp/softfp;@-target=thumbv7em-st-none-eabi@mfloat-abi=softfp@mfpu=fpv4-sp-d16
+Candidate multilib: thumb/v7e-m+fp/hard;@-target=thumbv7em-st-none-eabihf@mfloat-abi=hard@mfpu=fpv4-sp-d16
+Candidate multilib: thumb/v7e-m+dp/softfp;@-target=thumbv7em-st-none-eabi@mfloat-abi=softfp@mfpu=fpv5-d16
+Candidate multilib: thumb/v7e-m+dp/hard;@-target=thumbv7em-st-none-eabihf@mfloat-abi=hard@mfpu=fpv5-d16
+Candidate multilib: thumb/v7ve+simd/softfp;@-target=armv7ve-st-none-eabi@mfloat-abi=softfp@mfpu=neon-vfpv4
+Candidate multilib: thumb/v7ve+simd/hard;@-target=armv7ve-st-none-eabihf@mfloat-abi=hard@mfpu=neon-vfpv4
+Candidate multilib: thumb/v8-a/nofp;@-target=armv8a-st-none-eabi@mfloat-abi=soft
+Candidate multilib: thumb/v8-a+simd/softfp;@-target=armv8a-st-none-eabi@mfloat-abi=softfp@mfpu=neon-fp-armv8
+Candidate multilib: thumb/v8-a+simd/hard;@-target=armv8a-st-none-eabihf@mfloat-abi=hard@mfpu=neon-fp-armv8
+Candidate multilib: thumb/v8-m.base/nofp;@-target=thumbv8m.base-st-none-eabi@mfloat-abi=soft
+Candidate multilib: thumb/v8-m.main/nofp;@-target=thumbv8m.main-st-none-eabi@mfloat-abi=soft
+Candidate multilib: thumb/v8-m.main+fp/softfp;@-target=thumbv8m.main-st-none-eabi@mfloat-abi=softfp@mfpu=fpv5-sp-d16
+Candidate multilib: thumb/v8-m.main+fp/hard;@-target=thumbv8m.main-st-none-eabihf@mfloat-abi=hard@mfpu=fpv5-sp-d16
+Candidate multilib: thumb/v8-m.main+dp/softfp;@-target=thumbv8m.main-st-none-eabi@mfloat-abi=softfp@mfpu=fpv5-d16
+Candidate multilib: thumb/v8-m.main+dp/hard;@-target=thumbv8m.main-st-none-eabihf@mfloat-abi=hard@mfpu=fpv5-d16
+Candidate multilib: thumb/v8.1-m.main+mve/hard;@-target=thumbv8.1m.main-st-none-eabihf@march=thumbv8.1m.main+mve@mfloat-abi=hard
+Candidate multilib: thumb/v8.1-m.main+pacbti/bp/nofp;@-target=thumbv8.1m.main-st-none-eabi@mbranch-protection=pac-ret+bti@mfloat-abi=soft
+Candidate multilib: thumb/v8.1-m.main+pacbti+fp/bp/softfp;@-target=thumbv8.1m.main-st-none-eabi@march=thumbv8.1m.main+fp16@mbranch-protection=pac-ret+bti@mfloat-abi=softfp@mfpu=fp-armv8-fullfp16-sp-d16
+Candidate multilib: thumb/v8.1-m.main+pacbti+fp/bp/hard;@-target=thumbv8.1m.main-st-none-eabihf@march=thumbv8.1m.main+fp16@mbranch-protection=pac-ret+bti@mfloat-abi=hard@mfpu=fp-armv8-fullfp16-sp-d16
+Candidate multilib: thumb/v8.1-m.main+pacbti+dp/bp/softfp;@-target=thumbv8.1m.main-st-none-eabi@march=thumbv8.1m.main@mbranch-protection=pac-ret+bti@mfloat-abi=softfp@mfpu=fp-armv8-fullfp16-d16
+Candidate multilib: thumb/v8.1-m.main+pacbti+dp/bp/hard;@-target=thumbv8.1m.main-st-none-eabihf@march=thumbv8.1m.main@mbranch-protection=pac-ret+bti@mfloat-abi=hard@mfpu=fp-armv8-fullfp16-d16
+Candidate multilib: thumb/v8.1-m.main+pacbti+mve/bp/hard;@-target=thumbv8.1m.main-st-none-eabihf@march=thumbv8.1m.main+mve@mbranch-protection=pac-ret+bti@mfloat-abi=hard
+Selected multilib: thumb/v7e-m+fp/hard;@-target=thumbv7em-st-none-eabihf@mfloat-abi=hard@mfpu=fpv4-sp-d16
+ "/tmp/starm-analyzer-probe/bundles/gnu-tools-for-stm32/15.3.1+st.1/bin/arm-none-eabi-ld" --sysroot=/tmp/starm-analyzer-probe/bundles/gnu-tools-for-stm32/15.3.1+st.1/lib/gcc/arm-none-eabi/15.3.1/../../../../arm-none-eabi -EL -Bstatic -X -o hybrid/firmware.elf -L/tmp/starm-analyzer-probe/bundles/st-arm-clang/23.1.0+st.1/lib/clang/23/lib/arm-st-none-eabi -L/tmp/starm-analyzer-probe/bundles/gnu-tools-for-stm32/15.3.1+st.1/lib/gcc/arm-none-eabi/15.3.1/thumb/v7e-m+fp/hard -L/tmp/starm-analyzer-probe/bundles/gnu-tools-for-stm32/15.3.1+st.1/lib/gcc/arm-none-eabi/15.3.1/../../../../arm-none-eabi/lib/thumb/v7e-m+fp/hard -Map hybrid/firmware.map --gc-sections hybrid/main.o -T linker.ld

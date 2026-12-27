@@ -60,3 +60,14 @@ Detection expected files use one of these forms:
 
 Detection tests discover every `kind: "detection"` fixture, validate the
 registry outcome, and also run each positive input against competing detectors.
+
+## ST Arm Clang real fixtures
+
+The three `real-starm-clang-*` cases contain original standalone source,
+linker script, actual generated MAP/ELF/object, build logs, vendor object-tool
+stdout and independent `readelf` evidence. No ST compiler or runtime binary is
+redistributed. The fixtures exercise the production analysis orchestrator
+without a linker script, and with an optional matching script. The default CI
+suite replays the captured vendor output; to run against installed native ST
+tools locally, set `STARM_CLANG_ROOT` and `STARM_GNU_ROOT` to their respective
+bundle installation roots and run `npm test`. No aliases are necessary.

@@ -1,0 +1,63 @@
+STMicroelectronics Memory Configuration
+
+Name     Origin   Length   Bytes-Used %age-Used Attributes
+FLASH 0x8000000 0x080000 0x0000b8        0%  rx      
+RAM 0x20000000 0x018000 0x000024        0%  rwx     
+
+     VMA      LMA     Size Align Out     In      Symbol
+       0        0        0     1 __stack_top = ORIGIN(RAM) + LENGTH(RAM)
+ 8000000  8000000        8     4 .isr_vector
+ 8000000  8000000        8     4         newlib/main.o:(.isr_vector)
+ 8000000  8000000        8     1                 vector
+ 8000008  8000008       9c     4 .text
+ 8000008  8000008       90     4         newlib/main.o:(.text.Reset_Handler)
+ 8000008  8000008        0     1                 $t
+ 8000009  8000009       90     1                 Reset_Handler
+ 8000098  8000098        c     4         newlib/main.o:(.text.increment)
+ 8000098  8000098        0     1                 $t
+ 8000099  8000099        c     1                 increment
+ 80000a4  80000a4       10     4 .ARM.exidx
+ 80000a4  80000a4       10     4         <internal>:(.ARM.exidx)
+20000000  80000b4        4     4 .data
+20000000  80000b4        0     1         . = ALIGN(4)
+20000000  80000b4        0     1         __data_start = .
+20000000  80000b4        4     4         newlib/main.o:(.data.counter)
+20000000  80000b4        4     1                 counter
+20000004  80000b8        0     1         . = ALIGN(4)
+20000004  80000b8        0     1         __data_end = .
+20000004  80000b8        0     1 __data_load = LOADADDR(.data)
+20000004 20000004       20     4 .bss
+20000004 20000004        0     1         . = ALIGN(4)
+20000004 20000004        0     1         __bss_start = .
+20000004 20000004       20     4         newlib/main.o:(.bss.samples)
+20000004 20000004       20     1                 samples
+20000024 20000024        0     1         . = ALIGN(4)
+20000024 20000024        0     1         __bss_end = .
+       0        0       d3     1 .debug_abbrev
+       0        0       d3     1         newlib/main.o:(.debug_abbrev)
+       0        0       df     1 .debug_info
+       0        0       df     1         newlib/main.o:(.debug_info)
+       0        0       18     1 .debug_rnglists
+       0        0       18     1         newlib/main.o:(.debug_rnglists)
+       0        0       44     1 .debug_str_offsets
+       0        0       44     1         newlib/main.o:(.debug_str_offsets)
+       0        0       ea     1 .debug_str
+       0        0       ea     1         <internal>:(.debug_str)
+       0        0       24     1 .debug_addr
+       0        0       24     1         newlib/main.o:(.debug_addr)
+       0        0       92     1 .comment
+       0        0       92     1         <internal>:(.comment)
+       0        0       49     1 .ARM.attributes
+       0        0       49     1         <internal>:(.ARM.attributes)
+       0        0       44     4 .debug_frame
+       0        0       44     4         newlib/main.o:(.debug_frame)
+       0        0       e5     1 .debug_line
+       0        0       e5     1         newlib/main.o:(.debug_line)
+       0        0       82     1 .debug_line_str
+       0        0       82     1         <internal>:(.debug_line_str)
+       0        0       f0     4 .symtab
+       0        0       f0     4         <internal>:(.symtab)
+       0        0       d9     1 .shstrtab
+       0        0       d9     1         <internal>:(.shstrtab)
+       0        0       83     1 .strtab
+       0        0       83     1         <internal>:(.strtab)

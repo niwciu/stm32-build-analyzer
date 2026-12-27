@@ -1,0 +1,131 @@
+
+Discarded input sections
+
+ .text          0x00000000        0x0 hybrid/main.o
+ .ST.ioformats  0x00000000        0xb hybrid/main.o
+ .llvm_addrsig  0x00000000        0xb hybrid/main.o
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+FLASH            0x08000000         0x00080000         xr
+RAM              0x20000000         0x00018000         xrw
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+LOAD hybrid/main.o
+                0x20018000                        __stack_top = (ORIGIN (RAM) + LENGTH (RAM))
+
+.isr_vector     0x08000000        0x8
+ *(.isr_vector)
+ .isr_vector    0x08000000        0x8 hybrid/main.o
+                0x08000000                vector
+
+.text           0x08000008       0x9c
+ *(.text*)
+ .text.Reset_Handler
+                0x08000008       0x90 hybrid/main.o
+                0x08000008                Reset_Handler
+ .text.increment
+                0x08000098        0xc hybrid/main.o
+                0x08000098                increment
+ *(.rodata*)
+
+.glue_7         0x080000a4        0x0
+ .glue_7        0x080000a4        0x0 linker stubs
+
+.glue_7t        0x080000a4        0x0
+ .glue_7t       0x080000a4        0x0 linker stubs
+
+.vfp11_veneer   0x080000a4        0x0
+ .vfp11_veneer  0x080000a4        0x0 linker stubs
+
+.v4_bx          0x080000a4        0x0
+ .v4_bx         0x080000a4        0x0 linker stubs
+
+.iplt           0x080000a4        0x0
+ .iplt          0x080000a4        0x0 hybrid/main.o
+
+.ARM.exidx      0x080000a4        0x8
+ *(.ARM.exidx*)
+ .ARM.exidx.text.Reset_Handler
+                0x080000a4        0x8 hybrid/main.o
+ .ARM.exidx.text.increment
+                0x080000ac        0x0 hybrid/main.o
+                                  0x8 (size before relaxing)
+
+.rel.dyn        0x080000ac        0x0
+ .rel.iplt      0x080000ac        0x0 hybrid/main.o
+
+.data           0x20000000        0x4 load address 0x080000ac
+                0x20000000                        . = ALIGN (0x4)
+                0x20000000                        __data_start = .
+ *(.data*)
+ .data.counter  0x20000000        0x4 hybrid/main.o
+                0x20000000                counter
+                0x20000004                        . = ALIGN (0x4)
+                0x20000004                        __data_end = .
+                0x080000ac                        __data_load = LOADADDR (.data)
+
+.igot.plt       0x20000004        0x0 load address 0x080000b0
+ .igot.plt      0x20000004        0x0 hybrid/main.o
+
+.bss            0x20000004       0x20 load address 0x080000b0
+                0x20000004                        . = ALIGN (0x4)
+                0x20000004                        __bss_start = .
+ *(.bss*)
+ .bss.samples   0x20000004       0x20 hybrid/main.o
+                0x20000004                samples
+ *(COMMON)
+                0x20000024                        . = ALIGN (0x4)
+                0x20000024                        __bss_end = .
+OUTPUT(hybrid/firmware.elf elf32-littlearm)
+LOAD linker stubs
+
+.debug_abbrev   0x00000000       0xd3
+ .debug_abbrev  0x00000000       0xd3 hybrid/main.o
+
+.debug_info     0x00000000       0xdf
+ .debug_info    0x00000000       0xdf hybrid/main.o
+
+.debug_rnglists
+                0x00000000       0x18
+ .debug_rnglists
+                0x00000000       0x18 hybrid/main.o
+
+.debug_str_offsets
+                0x00000000       0x44
+ .debug_str_offsets
+                0x00000000       0x44 hybrid/main.o
+
+.debug_str      0x00000000       0xea
+ .debug_str     0x00000000       0xea hybrid/main.o
+
+.debug_addr     0x00000000       0x24
+ .debug_addr    0x00000000       0x24 hybrid/main.o
+
+.comment        0x00000000       0x54
+ .comment       0x00000000       0x54 hybrid/main.o
+                                 0x55 (size before relaxing)
+
+.note.GNU-stack
+                0x00000000        0x0
+ .note.GNU-stack
+                0x00000000        0x0 hybrid/main.o
+
+.ARM.attributes
+                0x00000000       0x43
+ .ARM.attributes
+                0x00000000       0x49 hybrid/main.o
+
+.debug_frame    0x00000000       0x44
+ .debug_frame   0x00000000       0x44 hybrid/main.o
+
+.debug_line     0x00000000       0xe5
+ .debug_line    0x00000000       0xe5 hybrid/main.o
+
+.debug_line_str
+                0x00000000       0x82
+ .debug_line_str
+                0x00000000       0x82 hybrid/main.o

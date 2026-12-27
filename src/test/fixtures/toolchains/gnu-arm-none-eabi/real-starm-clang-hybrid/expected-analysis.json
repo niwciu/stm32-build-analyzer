@@ -1,0 +1,24 @@
+{
+  "regions": [
+    {
+      "name": "FLASH",
+      "startAddress": 134217728,
+      "size": 524288,
+      "used": 176
+    },
+    {
+      "name": "RAM",
+      "startAddress": 536870912,
+      "size": 98304,
+      "used": 36
+    }
+  ],
+  "symbols": {
+    "Reset_Handler": 144,
+    "increment": 12,
+    "counter": 4,
+    "samples": 32,
+    "vector": 8
+  },
+  "warnings": []
+}

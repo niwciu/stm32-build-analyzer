@@ -39,7 +39,7 @@ This fork removes that dependency, adds broader file handling, and enhances the 
 - The Name column grows for long symbols until the table reaches 90% of the view, then truncates with a full hover tooltip
 - Resizable columns with separately saved Classic/Table layouts for each build configuration and one-click default restoration
 - Search filter for regions/sections/symbols with optional case sensitivity
-- GNU Arm, GNU RISC-V, verified Espressif GNU Xtensa, native LLD/LLVM, verified armlink MAP, and verified IAR ILINK MAP integration
+- GNU Arm, GNU RISC-V, verified Espressif GNU Xtensa, native LLD/LLVM (including ST Arm Clang), verified armlink MAP, and verified IAR ILINK MAP integration
 - Compatible with any build system
 - Build multiple folders auto detection
 - Option to point manualy to map and elf object (even wihout .elf .map extension)
@@ -52,6 +52,7 @@ This fork removes that dependency, adds broader file handling, and enhances the 
 | GNU RISC-V Embedded | GNU ld MAP and ELF via matching GNU object tools | Real RV32IMAC artifact generated with GNU Binutils 2.42 |
 | Espressif GNU Xtensa | GNU ld MAP and ELF via `xtensa-esp-elf` or verified legacy prefixes | Real ESP32, ESP32-S2, and ESP32-S3 artifacts generated with GCC 16.1.0/Binutils 2.46 |
 | LLVM/Clang with LLD | Native LLD MAP, ELF, and a materialized linker script; `llvm-objdump`/`llvm-nm` | Real Cortex-M4 artifact generated with LLVM 18.1.3 |
+| ST Arm Clang (Hybrid, full LLVM Newlib/Picolibc) | GNU MAP/ELF with GNU tools for Hybrid; ST LLD MAP/ELF with `starm-objdump`/`starm-nm` for full LLVM. ST region table supplies capacities without a separate linker script. | Real STM32G474RE artifacts generated with ST Arm Clang 23.1.0; freestanding fixture, no libc linked |
 | Keil/Arm Compiler | Self-contained `armlink` MAP report; no proprietary tool is executed | Arm Compiler 5.06 update 5 verified with a real report; 6.21 format is experimental |
 | IAR Embedded Workbench for Arm | Self-contained ILINK MAP report; no proprietary tool is executed | ILINK 7.80.1.28 verified with a real report; 9.50.1 format is experimental |
 
@@ -127,7 +128,7 @@ The extension auto-detects `.map` files paired by basename with `.elf`, Keil `.a
 
 ### Toolchain path behavior
 
-When `toolchainPath` is set, the extension resolves variables and workspace-relative paths, detects the build's supported toolchain family, then uses the matching object tools from that directory. Supported RISC-V prefixes include the common `riscv64-unknown-elf-`, `riscv32-unknown-elf-`, and `riscv*-none-elf-` variants. Verified Xtensa support covers Espressif's `xtensa-esp-elf-` toolchain for ESP32, ESP32-S2, and ESP32-S3, plus their legacy chip-specific prefixes. Native LLD builds use `llvm-objdump` and `llvm-nm`; the extension automatically searches from the build output toward the workspace root for an unambiguous materialized linker script with literal `MEMORY` values.
+When `toolchainPath` is set, the extension resolves variables and workspace-relative paths, detects the build's supported toolchain family, then uses the matching object tools from that directory. Supported RISC-V prefixes include the common `riscv64-unknown-elf-`, `riscv32-unknown-elf-`, and `riscv*-none-elf-` variants. Verified Xtensa support covers Espressif's `xtensa-esp-elf-` toolchain for ESP32, ESP32-S2, and ESP32-S3, plus their legacy chip-specific prefixes. Native LLD builds use `llvm-objdump` and `llvm-nm` (or the matching ST `starm-objdump` and `starm-nm` pair). Vanilla LLD requires an unambiguous materialized linker script with literal `MEMORY` values; the extension searches from the build output toward the workspace root. ST LLD MAP files with a valid `STMicroelectronics Memory Configuration` table provide the region capacities directly, so the linker script is optional. For ST Hybrid, configure the GNU tools directory because the actual linker format is GNU, not LLD.
 If it is **not** set, tools are resolved from your system `PATH`. If a configured directory is missing an individual binary, the extension reports it and falls back to that tool from `PATH`. Tool execution failures are shown as errors instead of displaying misleading `0 B` usage.
 Changes to path settings take effect automatically without reloading the VS Code window.
 Unset environment variables and unknown named workspace folders are reported explicitly instead of being replaced with an empty string.

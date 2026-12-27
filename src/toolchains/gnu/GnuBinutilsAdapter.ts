@@ -132,7 +132,9 @@ export abstract class GnuBinutilsAdapter implements ToolchainAdapter {
         diagnostics.push(createAnalysisDiagnostic({
           code: ANALYSIS_DIAGNOSTIC_CODES.ANALYSIS_PARTIAL,
           severity: 'warning',
-          message: `Configured toolchain directory does not contain ${toolDefinition.name}; validation is falling back to PATH.`,
+          message: resolution.toolName
+            ? `Configured toolchain directory does not contain a compatible pair for ${resolution.toolName}; validation is falling back to PATH.`
+            : `Configured toolchain directory does not contain ${toolDefinition.name}; validation is falling back to PATH.`,
           toolchainId: this.toolchainId,
           artifactPath: resolution.configuredCandidate,
           remediation: 'Install the missing configured binary or correct stm32BuildAnalyzerEnhanced.toolchainPath.',
@@ -162,7 +164,7 @@ export abstract class GnuBinutilsAdapter implements ToolchainAdapter {
       }
 
       tools.push({
-        name: toolDefinition.name,
+        name: resolution.toolName ?? toolDefinition.name,
         role: toolDefinition.role,
         required: toolDefinition.required,
         resolvedPath: resolution.command,
@@ -218,6 +220,7 @@ export abstract class GnuBinutilsAdapter implements ToolchainAdapter {
         ['-h', executablePath]
       );
       this.binutilsParser.parseSections(objdumpOutput, regions);
+      warnings.push(...this.validateSectionUsage(regions, mapPath));
 
       try {
         const nmOutput = await this.executeTool(
@@ -269,6 +272,14 @@ export abstract class GnuBinutilsAdapter implements ToolchainAdapter {
     };
   }
 
+  /** Adapter-specific cross-checks, performed only after actual ELF section inspection. */
+  protected validateSectionUsage(
+    _regions: readonly GnuRegion[],
+    _mapPath: string
+  ): readonly AnalysisDiagnostic[] {
+    return [];
+  }
+
   private get toolDefinitions(): readonly GnuToolDefinition[] {
     return [
       {
@@ -305,8 +316,9 @@ export abstract class GnuBinutilsAdapter implements ToolchainAdapter {
       console.warn(`${this.logPrefix} Falling back to ${tool} from PATH`);
     }
 
+    const physicalTool = resolution.toolName ?? tool;
     context?.invocations.push({
-      tool,
+      tool: physicalTool,
       executablePath: resolution.command,
       arguments: provenanceArguments,
     });
@@ -323,7 +335,8 @@ export abstract class GnuBinutilsAdapter implements ToolchainAdapter {
         tool,
         resolution.command,
         errorMessage(error),
-        error
+        error,
+        physicalTool
       );
     }
 
@@ -341,7 +354,8 @@ export abstract class GnuBinutilsAdapter implements ToolchainAdapter {
         tool,
         resolution.command,
         details,
-        result.error
+        result.error,
+        physicalTool
       );
     }
 
@@ -352,12 +366,13 @@ export abstract class GnuBinutilsAdapter implements ToolchainAdapter {
     tool: string,
     command: string,
     details: string,
-    cause?: unknown
+    cause?: unknown,
+    physicalTool: string = tool
   ): ToolExecutionError {
     const guidance = this.toolchainPath
       ? 'Check stm32BuildAnalyzerEnhanced.toolchainPath and the configured toolchain binaries.'
-      : `Install ${tool}, add it to PATH, or configure stm32BuildAnalyzerEnhanced.toolchainPath.`;
-    const message = `STM32 Build Analyzer: failed to run ${tool} (${command}): `
+      : `Install ${physicalTool}, add it to PATH, or configure stm32BuildAnalyzerEnhanced.toolchainPath.`;
+    const message = `STM32 Build Analyzer: failed to run ${physicalTool} (${command}): `
       + `${details}. ${guidance}`;
     const code = isMissingExecutable(cause)
       ? ANALYSIS_DIAGNOSTIC_CODES.REQUIRED_TOOL_MISSING

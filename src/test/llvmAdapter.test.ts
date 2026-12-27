@@ -23,6 +23,7 @@ const NM_TOOL = 'llvm-nm';
 const analysisFixtures = loadToolchainFixtures().filter(candidate =>
   candidate.manifest.toolchain === 'llvm'
   && candidate.manifest.kind === 'analysis'
+  && !candidate.manifest.id.startsWith('starm-clang-')
 );
 const realFixture = analysisFixtures.find(candidate =>
   candidate.manifest.id === 'llvm-lld-real-minimal-arm'
