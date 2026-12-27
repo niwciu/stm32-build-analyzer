@@ -15,7 +15,13 @@ identity, commands, views, and configuration keys.
   prefixes; real fixtures use GCC 16.1.0 and Binutils 2.46.
 - LLVM supports native LLD MAP plus ELF analysis using `llvm-objdump` and
   optional `llvm-nm`; verified real coverage uses LLVM 18.1.3 and requires a
-  materialized linker script with literal `MEMORY` values.
+  materialized linker script with literal `MEMORY` values for vanilla LLD.
+- ST Arm Clang 23.1.0 Hybrid is verified using the GNU linker; full LLVM uses
+  the native `starm-objdump` and `starm-nm` pair. A valid ST LLD MAP memory
+  configuration supplies region capacities even without a separate linker
+  script. Real STM32G474RE freestanding fixtures verify Newlib and Picolibc
+  configurations without linking libc; other versions and more complex
+  application projects remain to be tested.
 - Keil parses self-contained armlink MAP reports without proprietary tools.
   Arm Compiler 5.06 update 5 is verified with a real report; the 6.21 format is
   experimental.
@@ -42,6 +48,6 @@ rebuilding. When reporting a problem, include the detected toolchain, compiler
 and linker versions, target architecture, and a redacted MAP header or minimal
 reproducer where licensing permits.
 
-This release contains 310 automated extension-host tests. Public runtime
+The automated suite includes actual ST MAP/ELF regression fixtures. Public runtime
 third-party adapter registration and product rebranding are intentionally
 deferred until after pre-release feedback.

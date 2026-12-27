@@ -45,7 +45,8 @@ Install the VSIX into a clean VS Code profile and test at least:
 | Compatibility | Existing GNU Arm project opens with unchanged settings and command IDs |
 | Discovery | Matching `.map`/`.elf`, `.map`/`.axf`, and `.map`/`.out` pairs are found |
 | Detection | Each supported family is named correctly; weak/conflicting evidence is unknown or ambiguous |
-| Analysis | Regions, sections, symbols, source links, usage totals, and partial warnings match known artifacts |
+| Analysis | Regions, sections, symbols, source links, usage totals, and partial warnings match known artifacts; ST full LLVM also works without a linker script when its region table is valid |
+| ST Arm Clang | Hybrid uses GNU object tools; Newlib/Picolibc use native ST object tools, both on real STM32G474RE artifacts |
 | Tool handling | Configured path, PATH fallback, missing required tool, optional `nm`, timeout, and cancellation behave correctly |
 | MAP-only adapters | Keil and IAR reports analyze without proprietary tools and without executing AXF/OUT artifacts |
 | Refresh | Rebuilds, exact-file watching, manual pairs, and superseded refreshes do not publish stale data |

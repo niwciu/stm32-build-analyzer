@@ -11,6 +11,10 @@
   the unified and verified legacy tool prefixes.
 - Analyze native LLVM LLD MAP/ELF builds with `llvm-objdump`, `llvm-nm`, and a
   materialized linker script containing literal `MEMORY` declarations.
+- Analyze ST Arm Clang Hybrid through GNU Arm and full LLVM through native
+  `starm-objdump` / `starm-nm`, including ST MAP capacities without a separate
+  linker script and occupancy cross-checks against ELF (#24). Real freestanding
+  STM32G474RE fixtures cover Hybrid, Newlib and Picolibc configurations.
 - Analyze verified Keil/Arm Compiler and IAR Arm MAP reports without requiring
   or packaging proprietary vendor tools.
 - Add structured supported, partial, unsupported, unknown, ambiguous, invalid,
@@ -26,14 +30,16 @@
 - Preserve the current extension name, Marketplace identity, command IDs, view
   IDs, and `stm32BuildAnalyzerEnhanced` settings during pre-release testing.
 - Integrate the v1.1.10 column layout and long symbol-name fixes while preserving structured toolchain analysis outcomes.
-- Expand automated coverage to 315 extension-host tests plus production and
-  VSIX packaging checks.
+- Expand automated coverage with real STM32G474RE fixtures, native ST tool
+  resolution tests, extension-host tests and VSIX packaging checks.
 
 ### Known limitations
 - Keil Arm Compiler 6.21 and IAR ILINK 9.50.1 parsing are experimental because
   their current fixtures are synthetic.
-- LLVM analysis requires an unambiguous materialized linker script with
-  literal region origins and lengths.
+- Vanilla LLD analysis requires an unambiguous materialized linker script with
+  literal region origins and lengths. A valid ST LLD table supplies capacities
+  directly. Verified ST fixtures use toolchain 23.1.0; additional versions and
+  runtime-rich projects require further validation.
 - Public runtime registration of third-party adapters remains deferred; API v1
   is currently a built-in compatibility boundary.
 

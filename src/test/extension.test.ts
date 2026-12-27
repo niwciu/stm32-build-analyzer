@@ -141,7 +141,10 @@ suite('Extension', () => {
     }
   });
 
-  test('named workspace toolchain settings flow through the real resolver and refresh events', async () => {
+  test('named workspace toolchain settings flow through the real resolver and refresh events', async function () {
+    // Two separately bounded 3-second workspace-event waits plus setup/cleanup.
+    // Keep their assertions intact; Mocha's 2-second default is shorter than one wait.
+    this.timeout(10000);
     const application = vscode.workspace.workspaceFolders
       ?.find(folder => folder.name === 'Application');
     const toolchain = vscode.workspace.workspaceFolders

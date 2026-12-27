@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "starm-clang-picolibc-real-stm32g474re",
+  "toolchain": "llvm",
+  "kind": "analysis",
+  "origin": {
+    "type": "real",
+    "documentation": [
+      "https://dev.st.com/stm32cube-docs/stm32cubeide-vscode/latest/en/docs/markup/basic_concepts/starm-clang.html",
+      "https://dev.st.com/stm32cube-docs/stm32cubecli/latest/en/docs/markup/STM32CubeCLI_Getting_Started/STM32CubeCLI_Installation.html"
+    ],
+    "notes": "Original minimal STM32G474RE firmware; actual compiler, object tools and linker. No ST startup, HAL, runtime or libc was linked (-nostdlib). Full LLVM configuration is selected but no libc calls are exercised. No hardware flashed. Absolute build paths in captured logs reflect the original build machine.",
+    "compilerVersion": "STMicroelectronics Arm Clang Toolchain 23.1.0 [rel1.20261005-1307], GNU Tools for STM32 15.3.rel2.20261015-0600 / Binutils 2.45.1.20260126",
+    "targetArchitecture": "STM32G474RE Cortex-M4F Armv7E-M ELF32 little-endian",
+    "buildFlags": [
+      "-mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard",
+      "Default Picolibc configuration",
+      "-ffreestanding -fno-builtin -ffunction-sections -fdata-sections",
+      "-nostdlib -Wl,--gc-sections"
+    ],
+    "sourceLicense": "MIT",
+    "artifactLicense": "MIT; generated solely from included original source and linker script, no runtime libraries",
+    "provenance": "Generated using authorized public STM32CubeCLI bundles st-arm-clang-hybrid@23.1.0+st.3, st-arm-clang@23.1.0+st.1, gnu-tools-for-stm32@15.3.1+st.1; compiler binaries not distributed.",
+    "generationCommand": "starm-clang -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard  -g -O0 -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -c main.c -o main.o && starm-clang -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard  -nostdlib -T linker.ld -Wl,-Map,firmware.map -Wl,--gc-sections main.o -o firmware.elf"
+  },
+  "inputs": {
+    "source": "main.c",
+    "linkerScript": "linker.ld",
+    "object": "main.o",
+    "map": "firmware.map",
+    "executable": "firmware.elf",
+    "objdumpStdout": "objdump-sections.txt",
+    "nmStdout": "nm-symbols.txt",
+    "independentReadelf": "readelf.txt",
+    "buildLog": "build.txt"
+  },
+  "expected": "expected-analysis.json",
+  "ignored": []
+}

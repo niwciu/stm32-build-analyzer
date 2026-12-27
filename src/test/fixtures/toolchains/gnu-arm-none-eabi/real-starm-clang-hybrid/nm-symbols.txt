@@ -1,0 +1,11 @@
+08000000 00000008 R vector
+08000008 00000090 T Reset_Handler	/tmp/starm-analyzer-probe/fixture/main.c:12
+08000098 0000000c T increment	/tmp/starm-analyzer-probe/fixture/main.c:11
+080000ac A __data_load
+20000000 D __data_start
+20000000 00000004 D counter
+20000004 B __bss_start
+20000004 D __data_end
+20000004 00000020 B samples
+20000024 B __bss_end
+20018000 R __stack_top
