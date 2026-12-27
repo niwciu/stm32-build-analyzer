@@ -64,12 +64,11 @@ capture() {
   tesseract "$profile/ocr.png" stdout --psm 11 2>/dev/null | tr '\n' ' ' > "$profile/ocr.txt"
 }
 
-show_notification_center() {
+focus_workbench() {
   local window
   window="$(xdotool search --onlyvisible --name 'Visual Studio Code' | tail -1)" || return 0
   [[ -n "$window" ]] || return 0
-  xdotool windowfocus "$window" || return 0
-  xdotool key --clearmodifiers ctrl+k ctrl+n || true
+  xdotool windowfocus "$window" || true
 }
 
 is_invitation_visible() {
@@ -109,8 +108,8 @@ for attempt in $(seq 1 30); do
     seen=true
     break
   fi
-  if [[ "$attempt" == 7 ]]; then
-    show_notification_center
+  if [[ "$attempt" == 2 || "$attempt" == 7 ]]; then
+    focus_workbench
   fi
 done
 [[ "$seen" == true ]] || { diagnostic; exit 1; }
@@ -134,7 +133,7 @@ launch
 for attempt in $(seq 1 12); do
   sleep 1
   if [[ "$attempt" == 7 ]]; then
-    show_notification_center
+    focus_workbench
   fi
   if ! kill -0 "$pid" 2>/dev/null; then
     cat "$profile/launch.log"
