@@ -3,6 +3,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Region } from '../models';
 import { createNonce } from '../utils/nonce';
+import { CommunityInvitation } from '../utils/communityInvitation';
+import { FileCommunityInvitationStore, localInvitationStoragePath } from '../utils/communityInvitationStorage';
 
 type ViewMode = 'classic' | 'table';
 type ColumnLayouts = Record<string, Partial<Record<ViewMode, number[]>>>;
@@ -59,6 +61,13 @@ function sanitizeColumnLayouts(value: unknown): ColumnLayouts {
 
 export class WebviewRenderer {
   private readonly columnLayouts: ColumnLayouts;
+  private readonly communityInvitation: CommunityInvitation;
+  private communityViewReady = false;
+  private communityBannerWasShown = false;
+  private communityOfferId?: string;
+  private communityHideTimer?: ReturnType<typeof setTimeout>;
+  private communityPanelHidden = false;
+  private readonly communityStoragePath: string | undefined;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -66,6 +75,18 @@ export class WebviewRenderer {
   ) {
     this.columnLayouts = sanitizeColumnLayouts(
       context.workspaceState.get<unknown>(COLUMN_LAYOUTS_STORAGE_KEY)
+    );
+    this.communityStoragePath = localInvitationStoragePath(
+      context.globalStorageUri,
+      vscode.env.uiKind === vscode.UIKind.Desktop,
+      vscode.env.remoteName
+    );
+    this.communityInvitation = new CommunityInvitation(
+      context.globalState,
+      url => vscode.env.openExternal(vscode.Uri.parse(url)),
+      this.communityStoragePath
+        ? new FileCommunityInvitationStore(this.communityStoragePath)
+        : undefined
     );
   }
 
@@ -81,18 +102,26 @@ export class WebviewRenderer {
       localResourceRoots: [this.context.extensionUri]
     };
 
-    this.view.webview.html = this.getHtml();
-
-    if (this.debug) {
-      console.log('[STM32 Webview] Initialized webview with HTML and options.');
-    }
-
+    // Register the listener before the HTML loads so its ready message cannot be missed.
     this.view.webview.onDidReceiveMessage(msg => {
       if (this.debug) {
         console.log(`[STM32 Webview] Received message:`, msg);
       }
 
       switch (msg.command) {
+        case 'communityInvitationReady':
+          this.communityViewReady = true;
+          this.offerCommunityInvitation();
+          break;
+        case 'communityInvitationRendered':
+          this.recordCommunityResult(this.communityInvitation.rendered(msg.offerId));
+          break;
+        case 'communityInvitationDismiss':
+          this.recordCommunityResult(this.communityInvitation.dismiss(msg.offerId));
+          break;
+        case 'communityInvitationJoin':
+          this.recordCommunityResult(this.communityInvitation.join(msg.offerId));
+          break;
         case 'requestRefresh':
           vscode.commands.executeCommand('stm32BuildAnalyzerEnhanced.refresh');
           break;
@@ -111,6 +140,89 @@ export class WebviewRenderer {
           break;
       }
     });
+    this.view.onDidDispose(() => {
+      clearTimeout(this.communityHideTimer);
+      this.disposeCommunityInvitation();
+    });
+    this.view.onDidChangeVisibility(() => this.communityVisibilityChanged());
+
+    this.view.webview.html = this.getHtml();
+    if (this.debug) {
+      console.log('[STM32 Webview] Initialized webview with HTML and options.');
+      console.log('[STM32 Webview] Community invitation file-backed storage:', Boolean(this.communityStoragePath), this.context.globalStorageUri.scheme);
+    }
+  }
+
+  private recordCommunityResult(result: Promise<boolean>): void {
+    void result.then(committed => {
+      if (this.debug) {
+        console.log('[STM32 Webview] Community invitation confirmed:', committed);
+      }
+      if (committed) {
+        this.communityBannerWasShown = true;
+        if (this.communityPanelHidden) {
+          this.hideCommunityInvitation();
+        }
+      }
+    }).catch(error => console.warn('[STM32 Webview] Community invitation action encountered an error:', error));
+  }
+
+  private communityVisibilityChanged(): void {
+    if (this.debug) {
+      console.log('[STM32 Webview] Community view visibility:', this.view.visible);
+    }
+    clearTimeout(this.communityHideTimer);
+    this.communityHideTimer = undefined;
+    if (this.view.visible) {
+      if (this.communityPanelHidden) {
+        this.communityPanelHidden = false;
+        this.hideCommunityInvitation();
+      }
+      this.offerCommunityInvitation();
+      return;
+    }
+    // A layout transition (such as maximizing the existing panel) can briefly
+    // change visibility without actually closing the analyzer. Keep the same
+    // banner in that case, but consume/hide it on an ordinary panel closure.
+    this.communityHideTimer = setTimeout(() => {
+      this.communityHideTimer = undefined;
+      if (!this.view.visible) {
+        this.communityPanelHidden = true;
+        this.disposeCommunityInvitation();
+        this.hideCommunityInvitation();
+      }
+    }, 250);
+  }
+
+  private hideCommunityInvitation(): void {
+    if (this.communityOfferId) {
+      void this.view.webview.postMessage({
+        command: 'hideCommunityInvitation', offerId: this.communityOfferId,
+      });
+    }
+  }
+
+  private disposeCommunityInvitation(): void {
+    void this.communityInvitation.dispose().catch(error =>
+      console.warn('[STM32 Webview] Community invitation could not be released:', error)
+    );
+  }
+
+  private offerCommunityInvitation(): void {
+    if (!this.communityViewReady || !this.view.visible || this.communityBannerWasShown) {
+      return;
+    }
+    void this.communityInvitation.showOnce(offerId => {
+      if (!this.view.visible) {
+        return Promise.resolve(false);
+      }
+      this.communityOfferId = offerId;
+      return this.view.webview.postMessage({ command: 'showCommunityInvitation', offerId });
+    }).then(offered => {
+      if (this.debug) {
+        console.log('[STM32 Webview] Community invitation offered:', offered);
+      }
+    }).catch(error => console.warn('[STM32 Webview] Community invitation could not be displayed:', error));
   }
 
   public showData(

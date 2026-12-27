@@ -8,6 +8,26 @@
 
 ---
 
+## Help shape the universal Build Analyzer
+
+The next major version aims to support more toolchains and MCU families, with
+real build outputs used to verify parser compatibility. If you have a
+non-confidential MAP/ELF sample (or equivalent build output), please share it
+along with the toolchain name, version and target architecture.
+
+[Join the discussion](https://github.com/niwciu/stm32-build-analyzer/discussions/26)
+
+Version 1.1.11 introduces a one-time invitation at the top of the Build
+Analyzer view when you first open it. It is optional, can be dismissed with
+its close button, and will not reappear after being displayed in the same file-backed VS Code
+profile (including another window using that storage). An unavailable or
+abandoned reservation suppresses the optional banner rather than repeating
+it; profiles and installations with different storage locations have separate
+state. The extension will not open the analyzer or a browser automatically. No project files or
+telemetry are collected or uploaded automatically.
+
+---
+
 ## ❓ Why This Fork?
 
 The original version was depandet with cmake-tool extension.  
