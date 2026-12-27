@@ -104,6 +104,8 @@ let showSelectedOnly = false;
 let currentConfigurationKey = '';
 let currentColumnLayouts: ColumnLayouts = {};
 let columnLayoutFrame: number | undefined;
+let communityInvitationOfferId: string | undefined;
+const closedCommunityOffers = new Set<string>();
 
 function sanitizeColumnWidths(value: unknown): number[] | undefined {
     if (
@@ -1194,6 +1196,25 @@ function showAnalysisStatus(message?: string, level: 'error' | 'warning' = 'erro
 document.addEventListener('DOMContentLoaded', () => {
     vscode.postMessage({ command: 'requestRefresh' });
 
+    const communityBanner = document.getElementById('communityInvitationBanner');
+    const closeCommunityInvitation = (
+        command: 'communityInvitationJoin' | 'communityInvitationDismiss'
+    ): void => {
+        const offerId = communityInvitationOfferId;
+        if (!communityBanner || communityBanner.hidden || !offerId || closedCommunityOffers.has(offerId)) {
+            return;
+        }
+        closedCommunityOffers.add(offerId);
+        communityBanner.hidden = true;
+        vscode.postMessage({ command, offerId });
+    };
+    document.getElementById('communityInvitationJoin')?.addEventListener('click', () => {
+        closeCommunityInvitation('communityInvitationJoin');
+    });
+    document.getElementById('communityInvitationDismiss')?.addEventListener('click', () => {
+        closeCommunityInvitation('communityInvitationDismiss');
+    });
+
     const refreshButton = document.getElementById('refreshButton');
     const refreshPathsButton = document.getElementById('refreshPathsButton');
     const viewSelect = document.getElementById('viewSelect') as HTMLSelectElement | null;
@@ -1332,6 +1353,11 @@ document.addEventListener('DOMContentLoaded', () => {
         new ResizeObserver(() => scheduleColumnLayout(currentView)).observe(scrollContainer);
     }
 
+    // Request the banner only after this real analyzer view has initialized.
+    if (communityBanner) {
+        vscode.postMessage({ command: 'communityInvitationReady' });
+    }
+
     document.addEventListener('click', (e: MouseEvent) => {
         const target = e.target as HTMLElement;
         if (target.closest('table')) {
@@ -1346,6 +1372,40 @@ window.addEventListener('message', (event: MessageEvent) => {
     const message = event.data;
 
     switch (message.command) {
+        case 'showCommunityInvitation': {
+            const banner = document.getElementById('communityInvitationBanner');
+            const offerId = message.offerId;
+            if (banner && typeof offerId === 'string' && !closedCommunityOffers.has(offerId)) {
+                if (communityInvitationOfferId === offerId && !banner.hidden) {
+                    break;
+                }
+                communityInvitationOfferId = offerId;
+                banner.hidden = false;
+                // Confirm after the banner has had an opportunity to paint.
+                requestAnimationFrame(() => {
+                    if (communityInvitationOfferId !== offerId || banner.hidden || closedCommunityOffers.has(offerId)) {
+                        return;
+                    }
+                    // A frame containing this visible offer has been scheduled.
+                    // Preserve its ACK if the panel closes before the next frame.
+                    requestAnimationFrame(() => {
+                        vscode.postMessage({ command: 'communityInvitationRendered', offerId });
+                    });
+                });
+            }
+            break;
+        }
+        case 'hideCommunityInvitation': {
+            const offerId = message.offerId;
+            const banner = document.getElementById('communityInvitationBanner');
+            if (banner && typeof offerId === 'string') {
+                closedCommunityOffers.add(offerId);
+                if (communityInvitationOfferId === offerId) {
+                    banner.hidden = true;
+                }
+            }
+            break;
+        }
         case 'showMapData':
             currentConfigurationKey = typeof message.configurationKey === 'string'
                 ? message.configurationKey

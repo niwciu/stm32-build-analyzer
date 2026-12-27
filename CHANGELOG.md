@@ -1,4 +1,14 @@
 # Changelog
+## [1.1.11] – 2026-12-27
+
+### Added
+- One-time, optional [community invitation](https://github.com/niwciu/stm32-build-analyzer/discussions/26) to help shape the universal Build Analyzer and provide non-confidential samples for additional toolchains.
+- Show the invitation as a dismissible banner at the top of the Build Analyzer view on its first use, in both Classic and Table views. Remember its display across workspaces and windows sharing the same file-backed profile storage, and open the discussion only when the user chooses the action.
+
+### Changed
+- Keep extension activation on demand; the invitation does not open the analyzer or a browser automatically. Maintain a scrollable analyzer area below the banner.
+- No changes to the supported toolchains, parser or analyzer views; no changes to project data collection.
+
 ## [1.1.10] – 2026-12-24
 
 ### Fixed
