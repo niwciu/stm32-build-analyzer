@@ -10,6 +10,30 @@ export interface InvitationClaimStore {
   acquire(): Promise<InvitationClaim | undefined>;
 }
 
+type StorageUri = { scheme: string; fsPath: string; authority: string };
+
+/**
+ * Native VS Code's user-data filesystem uses the vscode-userdata scheme for
+ * physically local appSettingsHome (see the editor's native environment
+ * service). Do not reinterpret a browser/remote/unknown URI as a local path.
+ */
+export function localInvitationStoragePath(
+  uri: StorageUri,
+  desktop: boolean,
+  remoteName: string | undefined
+): string | undefined {
+  if (!path.isAbsolute(uri.fsPath)) {
+    return undefined;
+  }
+  if (uri.scheme === 'file') {
+    return uri.fsPath;
+  }
+  if (uri.scheme === 'vscode-userdata' && desktop && !remoteName && !uri.authority) {
+    return uri.fsPath;
+  }
+  return undefined;
+}
+
 const CLAIM_FILE = 'community-invitation-2026.claim';
 const SEEN_FILE = 'community-invitation-2026.seen';
 

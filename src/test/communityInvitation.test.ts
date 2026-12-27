@@ -12,6 +12,7 @@ import {
   FileCommunityInvitationStore,
   InvitationClaim,
   InvitationClaimStore,
+  localInvitationStoragePath,
 } from '../utils/communityInvitationStorage';
 
 type InvitationState = Pick<Memento, 'get' | 'update'>;
@@ -247,6 +248,18 @@ suite('One-time community banner', () => {
     await assert.rejects(invitation.join(id), error => failureContains(error, 'Browser unavailable'));
     assert.strictEqual(await invitation.join(id), false);
     assert.strictEqual(await invitation.showOnce(async () => true), false);
+  });
+
+  test('native desktop VS Code user-data storage maps to its physical path, but virtual storage does not', () => {
+    const fsPath = path.resolve(os.tmpdir(), 'example-profile');
+    const uri = { scheme: 'vscode-userdata', fsPath, authority: '' };
+    assert.strictEqual(localInvitationStoragePath(uri, true, undefined), fsPath);
+    assert.strictEqual(localInvitationStoragePath(uri, false, undefined), undefined);
+    assert.strictEqual(localInvitationStoragePath(uri, true, 'ssh-remote'), undefined);
+    assert.strictEqual(localInvitationStoragePath({ ...uri, authority: 'other-host' }, true, undefined), undefined);
+    assert.strictEqual(localInvitationStoragePath({ ...uri, fsPath: 'relative-path' }, true, undefined), undefined);
+    assert.strictEqual(localInvitationStoragePath({ ...uri, scheme: 'file' }, true, undefined), fsPath);
+    assert.strictEqual(localInvitationStoragePath({ ...uri, scheme: 'other' }, true, undefined), undefined);
   });
 
   test('unsupported shared storage and an outstanding claim both fail closed', async () => {

@@ -4,7 +4,7 @@ import * as path from 'path';
 import { Region } from '../models';
 import { createNonce } from '../utils/nonce';
 import { CommunityInvitation } from '../utils/communityInvitation';
-import { FileCommunityInvitationStore } from '../utils/communityInvitationStorage';
+import { FileCommunityInvitationStore, localInvitationStoragePath } from '../utils/communityInvitationStorage';
 
 type ViewMode = 'classic' | 'table';
 type ColumnLayouts = Record<string, Partial<Record<ViewMode, number[]>>>;
@@ -67,6 +67,7 @@ export class WebviewRenderer {
   private communityOfferId?: string;
   private communityHideTimer?: ReturnType<typeof setTimeout>;
   private communityPanelHidden = false;
+  private readonly communityStoragePath: string | undefined;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -75,11 +76,16 @@ export class WebviewRenderer {
     this.columnLayouts = sanitizeColumnLayouts(
       context.workspaceState.get<unknown>(COLUMN_LAYOUTS_STORAGE_KEY)
     );
+    this.communityStoragePath = localInvitationStoragePath(
+      context.globalStorageUri,
+      vscode.env.uiKind === vscode.UIKind.Desktop,
+      vscode.env.remoteName
+    );
     this.communityInvitation = new CommunityInvitation(
       context.globalState,
       url => vscode.env.openExternal(vscode.Uri.parse(url)),
-      context.globalStorageUri.scheme === 'file'
-        ? new FileCommunityInvitationStore(context.globalStorageUri.fsPath)
+      this.communityStoragePath
+        ? new FileCommunityInvitationStore(this.communityStoragePath)
         : undefined
     );
   }
@@ -143,7 +149,7 @@ export class WebviewRenderer {
     this.view.webview.html = this.getHtml();
     if (this.debug) {
       console.log('[STM32 Webview] Initialized webview with HTML and options.');
-      console.log('[STM32 Webview] Community invitation file-backed storage:', this.context.globalStorageUri.scheme === 'file');
+      console.log('[STM32 Webview] Community invitation file-backed storage:', Boolean(this.communityStoragePath), this.context.globalStorageUri.scheme);
     }
   }
 
