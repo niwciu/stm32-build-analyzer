@@ -7,8 +7,9 @@ execution state is in [STATUS.md](STATUS.md).
 ## Stable lane (1.1.x)
 
 1. Review [PR #27](https://github.com/niwciu/stm32-build-analyzer/pull/27): the community invite is a small,
-   independent stable patch from v1.1.10, separate from 1.2.0. Validate
-   clean-profile single display, no repeat across reload, and explicit link click.
+   independent stable patch from v1.1.10, separate from 1.2.0. Validate the in-view
+   banner in a clean profile, no repeat across reload or restart, and explicit
+   link click; no automatic startup activation.
    Follow the [release procedure](../../.github/RELEASE.md).
 2. Review [#17 and #18 / PR #23](https://github.com/niwciu/stm32-build-analyzer/pull/23) after tester feedback.
    Preserve current Classic/Table behavior and verified accurate file/region

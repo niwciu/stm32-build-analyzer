@@ -58,9 +58,11 @@ GNUs normal and load-image/LTO checks, malformed/incomplete artifacts and
 diagnostics, actual UI behavior, Windows/Linux host tests, and workspace
 trust. For file attribution reconcile dynamic region columns, selection
 subtotals, overlaps and symbols with totals; unproven formats remain
-unsupported/partial. For the one-time invite, verify an installed VSIX in
-a real VS Code profile, dismiss/ignore and restart, and click-only external
-navigation. These gates do not authorize a release.
+unsupported/partial. For the one-time invite banner, verify the installed
+VSIX in a real VS Code profile with an actual analyzer view (Classic and
+Table), light/dark theme, explicit dismissal, ordinary panel closure and
+restart, click-only external navigation, and no startup activation or
+automatic panel opening. These gates do not authorize a release.
 
 ## Release gate
 
