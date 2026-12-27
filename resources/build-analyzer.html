@@ -225,7 +225,8 @@
 
     #scroll-container {
       flex: 1 1 auto;
-      min-height: 0;
+      /* Keep the table accessible even when the panel is very short. */
+      min-height: 64px;
       overflow-y: auto;
     }
 

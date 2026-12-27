@@ -65,6 +65,8 @@ export class WebviewRenderer {
   private communityViewReady = false;
   private communityBannerWasShown = false;
   private communityOfferId?: string;
+  private communityHideTimer?: ReturnType<typeof setTimeout>;
+  private communityPanelHidden = false;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -132,35 +134,58 @@ export class WebviewRenderer {
           break;
       }
     });
-    this.view.onDidDispose(() => this.disposeCommunityInvitation());
-    this.view.onDidChangeVisibility(() => {
-      if (!this.view.visible) {
-        this.disposeCommunityInvitation();
-        this.hideCommunityInvitation();
-      } else {
-        // Hide any previous offer if its DOM survived the panel closure.
-        this.hideCommunityInvitation();
-        if (!this.communityBannerWasShown) {
-          this.offerCommunityInvitation();
-        }
-      }
+    this.view.onDidDispose(() => {
+      clearTimeout(this.communityHideTimer);
+      this.disposeCommunityInvitation();
     });
+    this.view.onDidChangeVisibility(() => this.communityVisibilityChanged());
 
     this.view.webview.html = this.getHtml();
     if (this.debug) {
       console.log('[STM32 Webview] Initialized webview with HTML and options.');
+      console.log('[STM32 Webview] Community invitation file-backed storage:', this.context.globalStorageUri.scheme === 'file');
     }
   }
 
   private recordCommunityResult(result: Promise<boolean>): void {
     void result.then(committed => {
+      if (this.debug) {
+        console.log('[STM32 Webview] Community invitation confirmed:', committed);
+      }
       if (committed) {
         this.communityBannerWasShown = true;
-        if (!this.view.visible) {
+        if (this.communityPanelHidden) {
           this.hideCommunityInvitation();
         }
       }
     }).catch(error => console.warn('[STM32 Webview] Community invitation action encountered an error:', error));
+  }
+
+  private communityVisibilityChanged(): void {
+    if (this.debug) {
+      console.log('[STM32 Webview] Community view visibility:', this.view.visible);
+    }
+    clearTimeout(this.communityHideTimer);
+    this.communityHideTimer = undefined;
+    if (this.view.visible) {
+      if (this.communityPanelHidden) {
+        this.communityPanelHidden = false;
+        this.hideCommunityInvitation();
+      }
+      this.offerCommunityInvitation();
+      return;
+    }
+    // A layout transition (such as maximizing the existing panel) can briefly
+    // change visibility without actually closing the analyzer. Keep the same
+    // banner in that case, but consume/hide it on an ordinary panel closure.
+    this.communityHideTimer = setTimeout(() => {
+      this.communityHideTimer = undefined;
+      if (!this.view.visible) {
+        this.communityPanelHidden = true;
+        this.disposeCommunityInvitation();
+        this.hideCommunityInvitation();
+      }
+    }, 250);
   }
 
   private hideCommunityInvitation(): void {
@@ -187,6 +212,10 @@ export class WebviewRenderer {
       }
       this.communityOfferId = offerId;
       return this.view.webview.postMessage({ command: 'showCommunityInvitation', offerId });
+    }).then(offered => {
+      if (this.debug) {
+        console.log('[STM32 Webview] Community invitation offered:', offered);
+      }
     }).catch(error => console.warn('[STM32 Webview] Community invitation could not be displayed:', error));
   }
 

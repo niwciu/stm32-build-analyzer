@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Verify the installed VSIX in real isolated VS Code windows, on real ARM ELF/MAP.
-set -euo pipefail
+set -Eeuo pipefail
 
 vsix="$(realpath "${1:?VSIX path required}")"
 output="$(realpath -m "${2:?Screenshot directory required}")"
@@ -175,7 +175,13 @@ ui() {
 open_analyzer() {
   command_palette 'STM32 Build Analyzer'
   local status height
-  status="$(ui status)"
+  if [[ "${1:-}" == fresh ]]; then
+    # Prove the banner actually appears at first use, BEFORE resizing the panel.
+    status="$(ui classic-dark)"
+  else
+    status="$(ui status)"
+  fi
+  echo "Analyzer before any further resizing: $status"
   height="$(node -e 'console.log(JSON.parse(process.argv[1]).viewportHeight)' "$status")"
   if [[ "$height" -lt 500 ]]; then
     command_palette 'View: Toggle Maximized Panel'
@@ -212,7 +218,8 @@ PY
 
 diagnostic() {
   capture 'debug-failure.png' || true
-  grep -RiE '(communityInvitation|STM32 Webview|doActivateExtension.*niwciu|Failed to parse)' "$profile"/user/logs "$profile"/ordinary-close/logs "$profile"/ordinary-restart/logs 2>/dev/null | tail -60 || true
+  grep -RiE '(communityInvitation|Community invitation|STM32 Webview|doActivateExtension.*niwciu|Failed to parse)' "$profile"/user/logs "$profile"/ordinary-close/logs "$profile"/ordinary-restart/logs 2>/dev/null | tail -80 || true
+  find "$profile" -name 'community-invitation-2026.*' -print 2>/dev/null || true
 }
 trap 'diagnostic' ERR
 
@@ -221,7 +228,7 @@ launch "$profile/user"
 if grep -RiE 'doActivateExtension.*niwciu\.stm32-build-analyzer-enhanced.*onStartupFinished' "$profile/user/logs" >/dev/null 2>&1; then
   echo "The invitation unexpectedly caused startup activation"; exit 1
 fi
-open_analyzer
+open_analyzer fresh
 ui classic-dark
 check_state "$profile/user"
 capture community-banner-classic-dark.png
@@ -256,7 +263,7 @@ stop_code
 
 # Independent profile: close the panel and VS Code WITHOUT choosing the X/link.
 launch "$profile/ordinary-close"
-open_analyzer
+open_analyzer fresh
 ui classic-dark
 check_state "$profile/ordinary-close"
 focus_workbench
@@ -269,7 +276,7 @@ stop_code
 
 # A third profile proves an untouched, still-visible banner is consumed by a normal restart.
 launch "$profile/ordinary-restart"
-open_analyzer
+open_analyzer fresh
 ui classic-dark
 check_state "$profile/ordinary-restart"
 stop_code
